@@ -1,0 +1,30 @@
+# File tra loi de giua ky. Chay lai: python docs/loi_giai/sinh_loi_giai.py gk data/giua_ky_20261GKtest1_tra_loi.txt
+# Moi cau hoi 2 dong: dong '#' la cau hoi, dong sau la tra loi (de trong = mac dinh).
+# File du lieu de: so thu tu, hoac duong dan (tuong doi voi data/)
+1
+# Chon sheet
+
+# Ten file loi giai giua_ky_<ten>
+
+# Dang cau a (Enter = het cau)
+14
+# Sheet so lieu cua cau BPTT
+
+# Dang ham (0 tu du doan: so sanh sigma cac dang thuong gap, 1 tuyen tinh theo tham so, 2 mu y = a e^(...), 3 luy thua y = a x^b)
+0
+# Chon dang ham (so thu tu trong bang tren)
+
+# Dang cau b (Enter = het cau)
+9
+# xbar
+
+# So moc m
+8
+# Cap dao ham k (0 = chi gia tri)
+1
+# Ghi thuat toan Bessel (c/k)
+c
+# Dang cau c (Enter = het cau)
+
+# Dinh dang file loi giai (1 Markdown, 2 PDF, 3 ca hai)
+3

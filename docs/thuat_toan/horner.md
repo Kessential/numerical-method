@@ -61,7 +61,7 @@ Bảng Horner:
 
 **Bước 1 — Xử lý $k$:** $K:=\min(k,n)$.
 
-**Bước 2 — Khởi tạo:** vector làm việc $b$: $b_i:=a_i$ với $i=0,\dots,n$.
+**Bước 2 — Khởi tạo:** sao chép hệ số vào vector làm việc $b$: $b_i:=a_i$ với $i=0,\dots,n$; giữ nguyên vector đầu vào $a$.
 
 **Bước 3 — Với $j=0,\dots,K$:**
 * **Bước 3.1 — Chia cho $(x-c)$:** với $i=n-1,n-2,\dots,j$: $b_i:=b_i+c\,b_{i+1}$.
@@ -69,7 +69,7 @@ Bảng Horner:
 
 **Bước 4 — Cấp lớn hơn $n$:** nếu $k>n$: với $j=K+1,\dots,k$: $v_j:=0$; trái lại sang Bước 5.
 
-**Bước 5 — Kết thúc:** trả về $r$ và $v$.
+**Bước 5 — Kết thúc:** trả về $r$ và $v$. Khi chạy `verbose=False`, không tạo hay định dạng bảng trung gian; bộ nhớ gồm vector làm việc và kết quả, $O(n+k)$.
 
 ---
 

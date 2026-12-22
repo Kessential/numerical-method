@@ -342,10 +342,10 @@ def cholesky(M, d, ten=None):
     """Muc 2: giai M a = d bang Cholesky M = L L^T; ten = ten cac ham co so de bao loi. Tra ve (a, L, u)."""
     m = len(d)
     L = [[0.0] * m for _ in range(m)]
-    tl = max(abs(M[j][j]) for j in range(m))
     for j in range(m):                                            # Buoc 1 - Phan tich
         p = M[j][j] - sum(L[j][k] ** 2 for k in range(j))
-        if p <= 1e-12 * tl:
+        # Nguong theo cot j: khong nham co so nho voi co so phu thuoc.
+        if p <= 1e-12 * abs(M[j][j]):
             ham = f"co so {ten[j]!r}" if ten else f"ham co so thu {j + 1}"
             raise ValueError(f"M khong xac dinh duong: {ham} "
                              + ("bang 0 tren du lieu." if j == 0 else "phu thuoc tuyen tinh vao cac ham truoc tren du lieu."))
@@ -365,9 +365,22 @@ def bptt(Phi, y, w=None, ten=None):
     """Muc 1: (a, M, d, (L, u), g, sigma)."""
     Phi = np.asarray(Phi, dtype=float)
     y = np.asarray(y, dtype=float)
-    w = np.ones(len(y)) if w is None else np.asarray(w, dtype=float)
-    M = (Phi * w[:, None]).T @ Phi                                # Buoc 2 - He chuan
-    d = (Phi * w[:, None]).T @ y
+    if Phi.ndim != 2 or not all(Phi.shape):
+        raise ValueError("Phi phai la ma tran n x m khong rong.")
+    n, m = Phi.shape
+    if y.shape != (n,) or n < m:
+        raise ValueError("y phai co n phan tu va can it nhat m diem cho m tham so.")
+    if not np.all(np.isfinite(Phi)) or not np.all(np.isfinite(y)):
+        raise ValueError("Phi va y phai chi chua so huu han.")
+    if w is None:
+        Phi_w_t = Phi.T                         # Khong tao ma tran trong so khi w_i = 1
+    else:
+        w = np.asarray(w, dtype=float)
+        if w.shape != (n,) or not np.all(np.isfinite(w)) or np.any(w < 0):
+            raise ValueError("w phai gom n trong so huu han, khong am.")
+        Phi_w_t = (Phi * w[:, None]).T           # Chi nhan trong so mot lan
+    M = Phi_w_t @ Phi                            # Buoc 2 - He chuan
+    d = Phi_w_t @ y
     a, L, u = cholesky(M.tolist(), d.tolist(), ten)               # Buoc 3 - Giai (muc 2)
     g = Phi @ np.array(a)                                         # Buoc 4 - Sai so
     return np.array(a), M, d, (L, u), g, float(np.sqrt(np.mean((g - y) ** 2)))

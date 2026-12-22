@@ -472,7 +472,7 @@ def horner_dao_ham(a, c, k):
     """Muc 2, horner.md: chia lap cho (x - c). Tra ve (r, v, hang); v_j = P^(j)(c), hang j = (b_n..b_j)."""
     n = len(a) - 1
     K = min(k, n)
-    b = a[::-1]                                    # b_i = a_i
+    b = list(reversed(a))                         # ban sao: khong sua mang numpy / tuple dau vao
     r, v, hang = [], [], []
     gt = 1.0
     for j in range(K + 1):

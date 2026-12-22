@@ -18,7 +18,7 @@ Sai số hàm ngược: $|x^*-\bar x|\le\dfrac{\max|(f^{-1})^{(m)}|}{m!}\prod_j|
 
 | Mục đích | Biến thể | Chi phí |
 |---|---|---|
-| Liệt kê mọi khoảng chứa nghiệm | mục 1 | $n$ phép nhân dấu |
+| Liệt kê mọi khoảng chứa nghiệm | mục 1 | $O(n)$ phép so sánh |
 | Các khoảng đơn điệu | mục 2 | $n$ phép trừ |
 | Nghiệm, mốc bất kỳ / xa cực trị | mục 3 (hàm ngược) trên từng khoảng cách ly | bảng tỷ sai phân $\sim m^2/2$ phép chia |
 | Nghiệm, mốc cách đều / gần cực trị | mục 4 (lặp): TH1 tiến nếu đủ $m$ mốc bên phải, TH2 lùi nếu không | bảng sai phân $\sim m^2/2$ + mỗi lần lặp $\sim m$ nhân |
@@ -42,7 +42,7 @@ Sai số hàm ngược: $|x^*-\bar x|\le\dfrac{\max|(f^{-1})^{(m)}|}{m!}\prod_j|
 
 **Bước 2 — Với $i=0..n$:**
 * **2.1 — Nghiệm tại mốc:** nếu $g_i=0$: thêm $x_i$ vào danh sách nghiệm đúng.
-* **2.2 — Đổi dấu:** nếu $i<n$ và $g_ig_{i+1}<0$: thêm $(x_i,x_{i+1})$ vào danh sách khoảng cách ly.
+* **2.2 — Đổi dấu:** nếu $i<n$ và một trong hai điều kiện $y_i<\bar y<y_{i+1}$, $y_{i+1}<\bar y<y_i$ đúng: thêm $(x_i,x_{i+1})$ vào danh sách khoảng cách ly. So sánh trực tiếp thay cho nhân $g_ig_{i+1}$ để tránh tràn số hoặc làm tròn tích rất nhỏ về $0$.
 
 **Bước 3 — Kết thúc:** trả về hai danh sách (cả hai rỗng → không có nghiệm trong bảng).
 

@@ -167,13 +167,13 @@ Sai số $|f(\bar x)-P(\bar x)|\le\frac{M_m}{m!}\prod|\bar x-x_i|$ nhỏ nhất 
 * chỉ số $L\le R$ với $R-L+1=m$; bộ mốc con $(x_L,\dots,x_R)$, $(y_L,\dots,y_R)$ (vẫn tăng dần, cách đều nếu bảng gốc cách đều);
 * thứ tự kết nạp $j_1,j_2,\dots,j_m$ (mốc gần $\bar x$ nhất trước).
 
-**Bước 1 — Mốc gần nhất:** $j:=\arg\min_i|\bar x-x_i|$ (bằng nhau → lấy chỉ số nhỏ); $L:=R:=j$; $j_1:=j$.
+**Bước 1 — Mốc gần nhất:** tìm kiếm nhị phân vị trí chèn $q$ của $\bar x$ trên mảng $x$ tăng dần. Nếu $q=0$ thì $j:=0$; nếu $q=n+1$ thì $j:=n$; còn lại chọn $j\in\{q-1,q\}$ có $|\bar x-x_j|$ nhỏ nhất (bằng nhau → lấy $q-1$). Đặt $L:=R:=j$, $j_1:=j$.
 
 **Bước 2 — Kết nạp dần, với $s=2,\dots,m$:**
 * TH1 $L=0$: $R:=R+1$, $j_s:=R$;
 * TH2 $R=n$: $L:=L-1$, $j_s:=L$;
 * TH3 còn lại: nếu $\bar x-x_{L-1}\le x_{R+1}-\bar x$ thì $L:=L-1$, $j_s:=L$; ngược lại $R:=R+1$, $j_s:=R$.
 
-**Bước 3 — Kết thúc:** trả về $L$, $R$, bộ mốc con và $(j_1,\dots,j_m)$.
+**Bước 3 — Kết thúc:** trả về $L$, $R$, bộ mốc con và $(j_1,\dots,j_m)$. Chi phí chọn mốc: $O(\log(n+1)+m)$, không quét lại toàn bộ bảng đã sắp xếp.
 
 Mốc cách đều, không chạm biên: $m$ lẻ → $x_{j_1}$ nằm chính giữa bộ mốc con và $|\bar x-x_{j_1}|\le\frac h2$ (hợp Gauss, Stirling); $m$ chẵn → $\bar x$ nằm giữa hai mốc chính giữa (hợp Bessel). Chạm biên → bộ mốc lệch về phía còn mốc.

@@ -2491,7 +2491,8 @@ def tim_file_de():
     for goc, _, ds in os.walk(DATA):
         for t in ds:
             ten, duoi = os.path.splitext(t)
-            if re.search(r"gk\s*test", t, re.I) and duoi.lower() in uu_tien:
+            if (re.search(r"gk\s*test", t, re.I) and duoi.lower() in uu_tien and not t.startswith("~$")
+                    and "tra_loi" not in t):            # bo file khoa cua Excel, file tra loi giua_ky_*_tra_loi.txt
                 p = os.path.relpath(os.path.join(goc, t), DATA).replace("\\", "/")
                 k = ten.lower()
                 if k not in tot or uu_tien[duoi.lower()] < tot[k][0]:
@@ -2591,7 +2592,7 @@ def doc_de(hoi):
                 ngoai.append(f"{nw.ten_cot(j)}{i + 1} = {str(o).strip()!r}")
     if ngoai:
         print("  O ngoai bang x, y: " + "; ".join(ngoai[:30]) + (" ..." if len(ngoai) > 30 else ""))
-    return dict(B=B, x=x, y=y, sk=sk, h=h, xbar=xb, ybar=yb, ten=os.path.splitext(os.path.basename(p))[0])
+    return dict(B=B, x=x, y=y, sk=sk, h=h, xbar=xb, ybar=yb, ten=os.path.splitext(os.path.basename(p))[0], cac=cac)
 
 
 def mo_ta_de(D, cac_gt):
@@ -2625,26 +2626,138 @@ def ct_gop(sh):
     return hien_nhieu(muc, rong_max=RONG - 20)
 
 
-def gk_bptt(hoi, D, mau, tt_):
-    dg = hoi("Dang ham (1 tuyen tinh theo tham so, 2 mu y = a e^(...), 3 luy thua y = a x^b)", "2")
-    dang = {"1": "tt", "2": "mu", "3": "luy"}.get(dg)
-    if dang is None:
-        raise LoiDuLieu("dang ham phai la 1, 2 hoac 3.")
+# cac dang ham thuong gap (de giua ky cac nam, bai tap) de du doan dang ham: (dang, co so, ten tham so)
+UNG_VIEN_BPTT = [("tt", "x; 1", "ab"), ("tt", "1; 1/x", "ab"), ("tt", "1; 1/x^2", "ab"), ("tt", "1; ln x", "ab"),
+                 ("tt", "x; 1/x", "ab"), ("tt", "x^2; x; 1", "abc"), ("tt", "1; x; 1/x", "abc"),
+                 ("tt", "x^2; cos x; 1", "abc"), ("mu", "x", "b"), ("mu", "1/x", "b"), ("mu", "1/x^2", "b"),
+                 ("mu", "x; 1/x", "bc"), ("mu", "x^2; 1/x", "bc"), ("mu", "x; x^2", "bc"), ("luy", "", "b")]
+CHENH_DU_DOAN = 0.02            # cac dang co sigma chenh <= 2% so voi nho nhat coi nhu bang nhau -> chon dang it tham so
+
+
+def mo_hinh_bptt(dang, cs, an):
+    """Dang ham LaTeX: 'ax+b', 'a+\\frac{b}{x}', 'a\\,e^{bx+\\frac{c}{x}}', 'a\\,x^b'."""
     if dang == "luy":
-        cs, an, mo_hinh = [(0, ("ln",))], ["b"], "a\\,x^b"
+        return "a\\,x^b"
+    hang = "+".join(hang_S(a, p, f).replace("x_i", "x") for a, (p, f) in zip(an, cs))
+    return hang if dang == "tt" else "a\\,e^{" + hang + "}"
+
+
+def mo_hinh_chu(dang, cs_chu, an):
+    """Dang ham in terminal: 'a*x + b', 'a + b/x', 'a*e^(b*x + c/x)', 'a*x^b'."""
+    if dang == "luy":
+        return "a*x^b"
+    hang = " + ".join(a if c == "1" else (f"{a}/{c[2:]}" if c.startswith("1/") else f"{a}*{c}")
+                      for a, c in zip(an, [t.strip() for t in cs_chu.split(";")]))
+    return hang if dang == "tt" else f"a*e^({hang})"
+
+
+def sheet_bptt(hoi, D):
+    """File co nhieu sheet (vd 'Noi suy test1', 'MSE test1'): cau BPTT hoi sheet rieng, mac dinh sheet ten MSE / BPTT.
+    Tra ve (x, y, so dong, ten sheet)."""
+    cac = D.get("cac") or []
+    B = D["B"]
+    if len(cac) <= 1:
+        return B["x"], B["y"], B["so"], None
+    mac = next((i for i, (t, _, _) in enumerate(cac, 1) if re.search(r"mse|bptt|b[iì]nh ph|th[uự]c nghi", t, re.I)),
+               B["sheet"])
+    print("  Cac sheet: " + "; ".join(f"{i}. {t}" for i, (t, _, _) in enumerate(cac, 1)))
+    i = hoi.so("Sheet so lieu cua cau BPTT", mac, nguyen=True, nho_nhat=1)
+    if i > len(cac):
+        raise LoiDuLieu(f"chi co {len(cac)} sheet so lieu.")
+    t, _, kq = cac[i - 1]
+    if not kq["co_x"]:
+        raise LoiDuLieu(f"sheet '{t}' chi co 1 day so, can ca cot x va y.")
+    print(f"  -> sheet {t}: {len(kq['y'])} dong, cot x = {kq['day_x']}, cot y = {kq['day_y']}")
+    return kq["x"], kq["y"], kq["so"], t
+
+
+def du_doan_dang(hoi, xa, ya, ten_sheet):
+    """Du doan dang ham: BPTT theo tung dang UNG_VIEN_BPTT, so sanh sigma; chon dang it tham so nhat trong cac dang
+    co sigma <= (1 + CHENH_DU_DOAN) * sigma nho nhat. Tra ve (dang, cs, an, doan LaTeX mo dau)."""
+    kq = []                                        # (stt, dang, cs, an, so tham so, sigma, chu, tex)
+    with contextlib.redirect_stdout(io.StringIO()):
+        for dang, cs_chu, an_ in UNG_VIEN_BPTT:
+            cs = [(0, ("ln",))] if dang == "luy" else doc_co_so_gk(cs_chu)
+            an = list(an_)
+            try:
+                sigma = bptt_y(xa, ya, cs, an, dang, nhan=False, chi_so=0)[2]
+            except (ValueError, ArithmeticError, LoiDuLieu):
+                continue
+            if not math.isfinite(sigma):
+                continue
+            kq.append([dang, cs, an, len(an) + (dang != "tt"), sigma, mo_hinh_chu(dang, cs_chu, an),
+                       mo_hinh_bptt(dang, cs, an)])
+    KT.clear()
+    if not kq:
+        raise LoiDuLieu("khong dang ham nao tinh duoc tren du lieu.")
+    kq.sort(key=lambda r: r[4])
+    smin = kq[0][4]
+    tot = min(range(len(kq)), key=lambda i: (kq[i][4] > (1 + CHENH_DU_DOAN) * smin, kq[i][3], kq[i][4]))
+    print("  Du doan dang ham (sap theo sigma tang dan):")
+    for i, r in enumerate(kq, 1):
+        print(f"    {i:2d}. y = {r[5]:24s} ({r[3]} tham so)  sigma = {so(r[4])}" + ("   <- chon" if i - 1 == tot else ""))
+    j = hoi.so("Chon dang ham (so thu tu trong bang tren)", tot + 1, nguyen=True, nho_nhat=1) - 1
+    if j >= len(kq):
+        raise LoiDuLieu(f"chi co {len(kq)} dang.")
+    dang, cs, an, k, sigma, _, tex = kq[j]
+    # doan mo dau: nhan xet du lieu + bang so sanh sigma + ly do chon
+    x, y = np.asarray(xa, dtype=float), np.asarray(ya, dtype=float)
+    o = np.argsort(x, kind="stable")
+    x, y = x[o], y[o]
+    dau = "đều âm" if np.all(y < 0) else "đều dương" if np.all(y > 0) else "có cả âm và dương"
+    nua = y[len(y) // 2:]
+    if np.std(nua) < 0.2 * (np.max(y) - np.min(y)):
+        nx = (f"Các giá trị $y_i$ {dau}; khi $x$ tăng, $y$ đi từ ${sl(y[0])}$ về gần ${so(nua.mean())}$ rồi gần như "
+              "không đổi (dao động quanh giá trị này).")
+    else:
+        nx = (f"Các giá trị $y_i$ {dau}; nhìn chung $y$ {'tăng' if np.corrcoef(x, y)[0, 1] > 0 else 'giảm'} theo $x$ "
+              f"(từ ${sl(y[0])}$ đến ${sl(y[-1])}$).")
+    nguon = f"Bảng dữ liệu (sheet ``{tex_chu(ten_sheet)}'')" if ten_sheet else "Bảng dữ liệu"
+    hang = [[f"{i}", f"y={r[6]}", str(r[3]), so(r[4])] for i, r in enumerate(kq, 1)]
+    gan = [r for r in kq if r[4] <= (1 + CHENH_DU_DOAN) * smin]
+    if j == 0:
+        ly = "có $\\sigma$ nhỏ nhất"
+    elif j == tot and len(gan) > 1:
+        ly = (f"có $\\sigma$ chỉ chênh không quá ${round(CHENH_DU_DOAN * 100)}\\%$ so với dạng tốt nhất "
+              f"($\\sigma={so(smin)}$) và ít tham số nhất trong các dạng đó")
+    else:
+        ly = "được chọn"
+    doan = (f"{nguon} gồm $N={len(y)}$ mốc $x\\in[{sl(x[0])};\\,{sl(x[-1])}]$. {nx} "
+            "Để dự đoán dạng hàm, ta tìm hàm thực nghiệm theo các dạng thường gặp bằng phương pháp bình phương tối "
+            "thiểu và so sánh sai số trung bình phương "
+            "$\\sigma=\\sqrt{\\frac1n\\sum_{i=1}^{n}\\big(y_i-g(x_i)\\big)^2}$:\n"
+            + bang(["", r"\text{Dạng hàm}", r"\text{Số tham số}", r"\sigma"], hang, can="clcr") + "\n"
+            + f"Dạng $y={tex}$ {ly}, nên dự đoán hàm thực nghiệm có dạng $y={tex}$.\n"
+            "\\goiy{bảng so sánh chỉ cần chép 3–4 dạng có $\\sigma$ nhỏ nhất và dạng được chọn.}")
+    return dang, cs, an, doan
+
+
+def gk_bptt(hoi, D, mau, tt_):
+    ox, oy, so_, ten_sheet = sheet_bptt(hoi, D)
+    xa, ya, _ = lam_sach(ox, oy, so_, kieu="bptt")[:3]
+    dg = hoi("Dang ham (0 tu du doan: so sanh sigma cac dang thuong gap, 1 tuyen tinh theo tham so, "
+             "2 mu y = a e^(...), 3 luy thua y = a x^b)", "2")
+    dang = {"0": "du_doan", "1": "tt", "2": "mu", "3": "luy"}.get(dg)
+    if dang is None:
+        raise LoiDuLieu("dang ham phai la 0, 1, 2 hoac 3.")
+    doan = ""
+    if dang == "du_doan":
+        dang, cs, an, doan = du_doan_dang(hoi, xa, ya, ten_sheet)
+    elif dang == "luy":
+        cs, an = [(0, ("ln",))], ["b"]
     else:
         cs = doc_co_so_gk(hoi("Cac ham co so cach nhau ';' (1, x, x^2, x^3, 1/x, 1/x^2, cos x, ln x)",
                               "x; 1/x" if dang == "mu" else "x; 1"))
         an = list(("abcdefg" if dang == "tt" else "bcdefg")[:len(cs)])
-        hang = "+".join(hang_S(a, p, f).replace("x_i", "x") for a, (p, f) in zip(an, cs))
-        mo_hinh = hang if dang == "tt" else "a\\,e^{" + hang + "}"
-    xa, ya, _ = lam_sach(D["B"]["x"], D["B"]["y"], D["B"]["so"], kieu="bptt")[:3]
+    mo_hinh = mo_hinh_bptt(dang, cs, an)
     try:
         than, (he, a_v), sigma = bptt_y(xa, ya, cs, an, dang, nhan=False, chi_so=0)
     except ValueError as e:
         raise LoiDuLieu(str(e))
     than = than.replace("Thay vào hệ phương trình chuẩn:", r"\goiy{ghi đủ các tổng (đều dùng trong hệ chuẩn), không "
                         r"lập bảng từng điểm.}" + "\nThay vào hệ phương trình chuẩn:", 1)
+    if doan:
+        than = doan + "\n\n" + than
     gt_ = re.search(r"y=g\(x\)=(.*?)\. \\\]", than)
     return (f"Hàm thực nghiệm dạng $y={mo_hinh}$ và sai số", than,
             f"g(x) = {gt_.group(1) if gt_ else '?'}, sigma = {so(sigma)}")
@@ -2668,6 +2781,17 @@ TT_LAP_GON = r"""\begin{thuattoan}{Lặp giải $f(x)=\bar y$ trên lưới mố
   \item[e)] \textbf{Nghiệm:} nếu $t^*\in[0;1]$ (tiến) hoặc $t^*\in[-1;0]$ (lùi) thì $\bar x:=x_s+t^*h$; ngược lại bỏ khoảng này.
   \end{con}
 \item[B3:] \textbf{Trả về} các nghiệm.
+\end{thuattoan}"""
+
+TT_BESSEL_GON = r"""\begin{thuattoan}{Nội suy Bessel tính $f(\bar x)$, $f'(\bar x)$ trên lưới mốc cách đều}
+\item[Input:] bảng $N$ mốc cách đều $X_i=X_0+ih$, $Y_i$ ($i=0,\dots,N-1$); điểm $\bar x$; số mốc chẵn $m=2s$.
+\item[Output:] đa thức $P_n(u)$ ($n=m-1$, $u=t-\frac12$); $f(\bar x)\approx P_n(\bar u)$, $f'(\bar x)\approx\frac1h P_n'(\bar u)$.
+\item[B0:] \textbf{Kiểm tra:} nếu mốc không cách đều, $m$ lẻ, $m<2$ hoặc $m>N$ thì báo lỗi, dừng thuật toán.
+\item[B1:] \textbf{Trích xuất mốc:} $p:=\big\lfloor\frac{\bar x-X_0}{h}\big\rfloor$ ($X_p\le\bar x<X_{p+1}$); nếu $p-s+1<0$ hoặc $p+s>N-1$ thì dịch $p$ vào trong bảng.\newline Đặt $x_i:=X_{p+i}$, $y_i:=Y_{p+i}$, $i=-(s-1),\dots,s$ (tâm $x_0=X_p$, $x_1=X_{p+1}$).
+\item[B2:] \textbf{Bảng sai phân:} $\Delta^0y_i:=y_i$; lặp lồng $k=1,\dots,n$; $i=-(s-1),\dots,s-k$: tính $\Delta^ky_i:=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i$.
+\item[B3:] \textbf{Hệ số:} lặp $j=0,\dots,s-1$:\thut $c_{2j}:=\dfrac{\Delta^{2j}y_{-j}+\Delta^{2j}y_{-j+1}}{2\,(2j)!}$, $c_{2j+1}:=\dfrac{\Delta^{2j+1}y_{-j}}{(2j+1)!}$.
+\item[B4:] \textbf{Bảng nhân:} $\Omega_0:=1$, $\Omega_1:=u$; lặp $k=2,\dots,n$:\thut nếu $k=2j$ chẵn thì $\Omega_k:=\Omega_{k-2}\big(u^2-(j-\frac12)^2\big)$;\thut nếu $k$ lẻ thì $\Omega_k:=u\,\Omega_{k-1}$.\newline Khai triển mỗi $\Omega_k$ theo luỹ thừa của $u$; $P_n(u):=\sum_{k=0}^{n}c_k\Omega_k(u)$ (nhân hàng $k$ với $c_k$ rồi cộng theo cột).
+\item[B5:] \textbf{Giá trị, đạo hàm:} $\bar u:=\frac{\bar x-x_0}{h}-\frac12$; chia Horner $P_n$ cho $(u-\bar u)$ hai lần được $P_n(\bar u)$, $P_n'(\bar u)$.\newline Dừng thuật toán, trả về $P_n$, $f(\bar x)\approx P_n(\bar u)$, $f'(\bar x)\approx\frac1hP_n'(\bar u)$.
 \end{thuattoan}"""
 
 TT_HAM_NGUOC_GON = r"""\begin{thuattoan}{Hàm ngược giải $f(x)=\bar y$}
@@ -2854,6 +2978,7 @@ def gk_trung_tam(hoi, D, mau, ct):
     can_cach_deu(D, TEN_CT.get(ct, "Gauss"))
     x, y, h = D["x"], D["y"], D["h"]
     xbar, m0, k = gk_xbar_m_k(hoi, D, {3: 7, 4: 8}.get(ct, 7))
+    co_tt = ct == 4 and hoi("Ghi thuat toan Bessel (c/k)", "k").lower().startswith("c")
     m, ghi = chinh_m(3 if ct == 3 else 4 if ct == 4 else 1, min(m0, len(x)), len(x))
     L_, R_, trich, lech = trich_gon(D, xbar, m)
     xs, ys = x[L_:R_ + 1], y[L_:R_ + 1]
@@ -2871,7 +2996,8 @@ def gk_trung_tam(hoi, D, mau, ct):
     else:
         mo_ct = (f"Đặt {t_} và biến đối xứng $u=t-\\dfrac12=\\dfrac{{{x_tru(round(R['s0'], 10))}}}{{{sl(h)}}}$. "
                  f"Công thức nội suy Bessel bậc ${n}$ theo biến $u$ là:")
-    than = (ghi + trich + cau_trich_tt(xbar, m, R, ct, L_, R_, lech) + "\n"
+    than = ((TT_BESSEL_GON + "\n\\goiy{đề yêu cầu viết thuật toán: ghi đủ B0--B5.}\n\n" if co_tt else "")
+            + ghi + trich + cau_trich_tt(xbar, m, R, ct, L_, R_, lech) + "\n"
             + bang_ngang_goc(range(p, p + n + 1), range(L_, R_ + 1), xs, ys) + "\n"
             + phan_tinh_gk("Bảng sai phân trung tâm:", R["bang_sp"], mo_ct, R["sh"], R["c"], R["bien"],
                            R["bang_nhan"], R["Pt"], tt_gia_tri(R, ct, xbar, k, h)))
@@ -3595,6 +3721,11 @@ def main():
         for k, v in KT.items():
             print(f"  {k} = {v:.3g}")
     if FMT == "tex":
+        if cac == TAT_CA:                          # ban tong hop: ghep them Cau 24-42 (xep theo bai hoc)
+            sys.path.insert(0, THU_MUC)
+            from sinh_loi_giai_24_42_gon import tex_phan
+            tex = tex.replace(V["pham_vi"] + " \\quad(Chương 1: Xấp xỉ hàm số)", "Câu 3 -- Câu 42")
+            tex = tex.replace("\\end{document}", tex_phan() + "\n\\end{document}")
         dich = os.path.join(THU_MUC, "loi_giai_bai_tap.tex")
         with open(dich, "w", encoding="utf-8", newline="\n") as f:
             f.write(tex)

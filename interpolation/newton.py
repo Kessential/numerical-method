@@ -23,6 +23,7 @@ Cach chay:
 O tach bang khoang trang, ';' hoac tab. Dau ',' giua hai chu so = dau thap phan.
 """
 
+from bisect import bisect_left
 import csv
 import math
 import re
@@ -475,7 +476,7 @@ def horner_dao_ham(a, c, k):
     """Muc 2, horner.md: chia lap cho (x - c). Tra ve (r, v, hang); v_j = P^(j)(c), hang j = (b_n..b_j)."""
     n = len(a) - 1
     K = min(k, n)
-    b = a[::-1]                                    # b_i = a_i
+    b = list(reversed(a))                         # ban sao: khong sua mang numpy / tuple dau vao
     r, v, hang = [], [], []
     gt = 1.0
     for j in range(K + 1):
@@ -495,6 +496,8 @@ def cach_deu(x, delta=1e-6):
     if n < 1:
         return None
     h = (x[-1] - x[0]) / n
+    if not math.isfinite(h) or h <= 0:
+        return None
     return h if all(abs(x[i + 1] - x[i] - h) <= delta * h for i in range(n)) else None
 
 
@@ -590,7 +593,14 @@ def tai_xbar(kq, xbar, k, h=None):
 def trich_xuat(x, xbar, m):
     """Muc 7: m moc gan xbar nhat. Tra ve (L, R, thu tu ket nap j_1..j_m)."""
     n = len(x) - 1
-    j = min(range(n + 1), key=lambda i: (abs(xbar - x[i]), i))   # Buoc 1 - Moc gan nhat
+    if not isinstance(m, (int, np.integer)) or not 1 <= m <= n + 1:
+        raise ValueError("so moc m phai la so nguyen trong 1..len(x).")
+    if not math.isfinite(xbar):
+        raise ValueError("xbar phai la so huu han.")
+    # Buoc 1 - Tim chen nhi phan tren x tang dan; hoa thi chon moc ben trai.
+    j = bisect_left(x, xbar)
+    if j == n + 1 or (j > 0 and xbar - x[j - 1] <= x[j] - xbar):
+        j -= 1
     L = R = j
     thu_tu = [j]
     for _ in range(2, m + 1):                      # Buoc 2 - Ket nap dan

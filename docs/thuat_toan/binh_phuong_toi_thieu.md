@@ -38,13 +38,13 @@ $$\Phi=\big(\varphi_j(x_i)\big)_{n\times m},\qquad M=\Phi^t\Phi,\quad d=\Phi^ty,
 
 ## 1. Hàm thực nghiệm tuyến tính theo tham số
 
-**Input:** dữ liệu $(x_i,y_i)$, $i=1..n$; cơ sở $\varphi_1..\varphi_m$; trọng số $w_i>0$ (mặc định $w_i=1$; mục 4 dùng trọng số khác).
+**Input:** dữ liệu $(x_i,y_i)$, $i=1..n$; cơ sở $\varphi_1..\varphi_m$; trọng số hữu hạn $w_i\ge0$ (mặc định $w_i=1$; mục 4 dùng trọng số khác). Cần $n\ge m\ge1$, $\Phi$, $y$ hữu hạn; các hàng có trọng số dương phải đủ để hệ chuẩn không suy biến.
 
 **Output:** vector $a=(a_1,\dots,a_m)$; sai số trung bình phương $\sigma$; bảng tổng các cột cần cho hệ chuẩn (2 hàng đầu, 2 hàng cuối, hàng tổng), $M$, $d$.
 
 **Bước 1 — Ma trận cơ sở:** $\Phi_{ij}:=\varphi_j(x_i)$, $i=1..n$, $j=1..m$.
 
-**Bước 2 — Hệ chuẩn:** với $j,k=1..m$: $M_{jk}:=\sum_{i=1}^{n}w_i\Phi_{ij}\Phi_{ik}$, $d_j:=\sum_{i=1}^{n}w_i\Phi_{ij}y_i$.
+**Bước 2 — Hệ chuẩn:** với $j,k=1..m$: $M_{jk}:=\sum_{i=1}^{n}w_i\Phi_{ij}\Phi_{ik}$, $d_j:=\sum_{i=1}^{n}w_i\Phi_{ij}y_i$. Dùng chung $\Phi^TW$ khi tính $M$ và $d$; với trọng số mặc định $w_i=1$, dùng trực tiếp $\Phi^T$.
 
 **Bước 3 — Giải:** $Ma=d$ theo mục 2.
 
@@ -59,7 +59,7 @@ $$\Phi=\big(\varphi_j(x_i)\big)_{n\times m},\qquad M=\Phi^t\Phi,\quad d=\Phi^ty,
 **Input:** $M\in\mathbb R^{m\times m}$ đối xứng, $d\in\mathbb R^m$. **Output:** $a$; $L$ (tam giác dưới), $u$; hoặc thông báo suy biến.
 
 **Bước 1 — Phân tích, với $j=1..m$:**
-* **1.1 — Đường chéo:** $p:=M_{jj}-\sum_{k<j}L_{jk}^2$; nếu $p\le10^{-12}\max_k|M_{kk}|$ → dừng, báo "M không xác định dương: cơ sở $\varphi_j$ phụ thuộc tuyến tính vào các hàm trước trên dữ liệu" ($j=1$: "$\varphi_1$ bằng 0 trên dữ liệu"); $L_{jj}:=\sqrt p$.
+* **1.1 — Đường chéo:** $p:=M_{jj}-\sum_{k<j}L_{jk}^2$; nếu $p\le10^{-12}|M_{jj}|$ → dừng, báo "M không xác định dương: cơ sở $\varphi_j$ phụ thuộc tuyến tính vào các hàm trước trên dữ liệu" ($j=1$: "$\varphi_1$ bằng 0 trên dữ liệu"); $L_{jj}:=\sqrt p$.
 * **1.2 — Cột $j$:** với $i=j+1..m$: $L_{ij}:=\Big(M_{ij}-\sum_{k<j}L_{ik}L_{jk}\Big)/L_{jj}$.
 
 **Bước 2 — Thế xuôi $Lu=d$, với $j=1..m$:** $u_j:=\Big(d_j-\sum_{k<j}L_{jk}u_k\Big)/L_{jj}$.

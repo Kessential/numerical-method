@@ -178,19 +178,22 @@ def horner_dao_ham(a, c, k, verbose=True):
     verbose: 1 bang chung (hang He so; moi lan chia j: hang c*b_(i+1) va hang j, o cuoi [r_j])."""
     n = len(a) - 1
     K = min(k, n)                                  # Buoc 1 - xu ly k
-    b = a[::-1]                                    # Buoc 2 - Khoi tao: b_i = a_i, i = 0..n
+    b = list(reversed(a))                         # Buoc 2 - Ban sao, khong sua mang dau vao
     r, dh = [], []
-    hang = [["He so"] + list(a)]
+    hang = [["He so"] + list(a)] if verbose else None
     for j in range(K + 1):                         # Buoc 3
-        tich = [None] * (n - j + 1)                # c*b_(i+1) dat duoi cot x^i
+        tich = [None] * (n - j + 1) if verbose else None
         for i in range(n - 1, j - 1, -1):          # Buoc 3.1 - chia cho (x - c)
-            tich[n - i] = c * b[i + 1]
-            b[i] = b[i] + c * b[i + 1]
+            cb = c * b[i + 1]
+            if verbose:
+                tich[n - i] = cb
+            b[i] += cb
         r.append(b[j])                             # Buoc 3.2 - r_j = b_j, v_j = j! * r_j
         dh.append(math.factorial(j) * b[j])
-        sau = [b[i] for i in range(n, j - 1, -1)]  # (b_n, ..., b_j) sau khi chia
-        hang.append([f"c = {c:.10g}"] + tich)
-        hang.append([f"j = {j}"] + sau[:-1] + [f"[{fmt(sau[-1])}]"])
+        if verbose:
+            sau = [b[i] for i in range(n, j - 1, -1)]  # (b_n, ..., b_j) sau khi chia
+            hang.append([f"c = {c:.10g}"] + tich)
+            hang.append([f"j = {j}"] + sau[:-1] + [f"[{fmt(sau[-1])}]"])
     if verbose:
         in_bang([""] + cot_mu(n), hang)
     dh += [0.0] * (k - K)                          # Buoc 4 - v_j = 0 voi j > n
@@ -235,7 +238,7 @@ def da_thuc_dao_ham(a, k, verbose=True):
         if verbose:
             print(f"  k = {k} > n = {n}  =>  P^({k})(x) = 0")
         return [0.0]
-    e = a[::-1]                                    # Buoc 2 - Khoi tao: e_i = a_i
+    e = list(reversed(a))                         # Buoc 2 - Ban sao: e_i = a_i
     if verbose:
         print(f"{'':>{W}}" + "".join(f"{('x^' + str(p)) if p else '1':>{W}}" for p in range(n, -1, -1)))
         print("-" * (W * (n + 2)))

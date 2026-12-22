@@ -5,7 +5,7 @@
 \usepackage[a4paper,margin=1.8cm]{geometry}
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{fontspec}
-\setmainfont{Times New Roman}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
 \usepackage{array,booktabs,adjustbox,enumitem,xcolor}
 \usepackage[hidelinks]{hyperref}
 \usepackage{titlesec}

@@ -33,7 +33,7 @@ Kết quả: **`docs/loi_giai/giua_ky_20261GKtest1.pdf`** (hoặc `.md`). Chép 
 | `6` | Lagrange, $f(\bar x)$ (câu 6–7) | cách lấy mốc*, $\bar x$, $k$ |
 | `7` | Newton tiến / lùi, $f(\bar x)$, đạo hàm (câu 8–11; mốc cách đều → sai phân, không đều → tỷ sai phân, tự chọn) | cách lấy mốc*, $\bar x$, $k$, chiều `t`/`l` |
 | `8` | **Stirling** $m$ mốc (câu 13, 16) | $\bar x$: Enter; $m$ (vd `7`, `9`); $k$: `1` |
-| `9` | **Bessel** $m$ mốc (câu 14, 17) | $\bar x$: Enter; $m$ (vd `8`); $k$: `1` |
+| `9` | **Bessel** $m$ mốc (câu 14, 17) | $\bar x$: Enter; $m$ (vd `8` = bậc 7); $k$: `1`; ghi thuật toán `c` nếu đề yêu cầu, `k`/Enter nếu không |
 | `10` | Khoảng đơn điệu, khoảng cách ly của $f(x)=\bar y$ (câu 18a, b) | $\bar y$ |
 | `11` | Giải $f(x)=\bar y$ bằng **hàm ngược** (câu 18c, 19a) | $\bar y$; $m$ (`6`); ghi thuật toán `c`/`k` |
 | `12` | Giải $f(x)=\bar y$ bằng **phương pháp lặp** (câu 18d, 19b) | $\bar y$; $m$ (`4`, lỗi "không hội tụ / ngoài khoảng" thì `3`); $\varepsilon$, $N$: Enter; thuật toán `c`; ghi chú: Enter |
@@ -46,8 +46,12 @@ Gauss I / Gauss II đã bỏ khỏi menu.
 
 **Bình phương tối thiểu (dạng `14`):**
 
+- File có nhiều sheet (vd `Nội suy test1` + `MSE test1`): đầu chương trình chọn sheet **nội suy** (dùng cho các câu nội suy / lặp); đến câu BPTT chương trình hỏi riêng `Sheet so lieu cua cau BPTT` — Enter = sheet tên có `MSE`.
+- Đề bảo **"dự đoán dạng hàm"** → `Dang ham`: `0`. Chương trình làm BPTT với 15 dạng thường gặp, in bảng $\sigma$ tăng dần, tự chọn dạng ít tham số nhất trong các dạng có $\sigma$ chênh ≤ 2% so với nhỏ nhất (`<- chon`); Enter = đồng ý, hoặc gõ số thứ tự dạng khác.
+
 | Hàm cần tìm | Dạng | Cơ sở |
 |---|---|---|
+| tự dự đoán | `0` | — |
 | $y=ae^{bx+\frac cx}$ | `2` | `x; 1/x` |
 | $y=ae^{bx^2+\frac cx}$ | `2` | `x^2; 1/x` |
 | $y=ae^{bx+cx^2}$ | `2` | `x; x^2` |

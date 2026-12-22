@@ -1,0 +1,3484 @@
+%! TEX program = xelatex
+% MAU LOI GIAI — cac cho dang (hai dau nho hon) ten_khoa (hai dau lon hon) duoc docs/loi_giai/sinh_loi_giai.py thay bang so lieu tinh tu interpolation/*.py
+% Khong sua loi_giai_bai_tap.tex truc tiep: sua file nay roi chay lai sinh_loi_giai.py.
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=1.8cm]{geometry}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{Liberation Serif}}
+\usepackage{array,booktabs,adjustbox,enumitem,xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+
+\setlength{\fboxsep}{1.5pt}
+\newcommand{\ob}[1]{\fbox{$#1$}}
+\newsavebox{\klbox}
+\newenvironment{ketluan}
+  {\par\medskip\noindent\begin{lrbox}{\klbox}\begin{minipage}{\dimexpr\linewidth-12pt\relax}\textbf{Kết luận. }}
+  {\end{minipage}\end{lrbox}\setlength{\fboxsep}{5pt}\fbox{\usebox{\klbox}}\par\medskip}
+% Thuat toan: moi buoc mot dong, nhan "Buoc k:" thang cot, dong tran thut vao duoi noi dung
+\newenvironment{thuattoan}[1]
+  {\par\medskip\noindent\textbf{Thuật toán: #1}\begin{description}[style=standard,align=left,leftmargin=4.3em,labelwidth=3.9em,labelsep=0.4em,itemsep=1pt,topsep=3pt,font=\normalfont\bfseries]}
+  {\end{description}}
+% Buoc con (2.1, 2.2) trong mot buoc
+\newenvironment{con}
+  {\begin{description}[style=standard,align=left,leftmargin=2.1em,labelwidth=1.8em,labelsep=0.3em,itemsep=0pt,topsep=1pt,font=\normalfont]}
+  {\end{description}}
+\newcommand{\pp}[1]{\par\smallskip\noindent\textbf{#1}\ }
+% Goi y cach ghi bai thi (khong chep): chu nho, nghieng, mau xam
+\newcommand{\goiy}[1]{\par{\small\itshape\color{gray}$\triangleright$ Gợi ý ghi: #1}\par\smallskip}
+% Trong mot buoc: moi y mot dong (\newline); than vong lap / nhanh xuong dong va thut vao (\thut)
+\newcommand{\thut}{\newline\hspace*{1.2em}}
+\titleformat{\section}{\large\bfseries}{}{0pt}{}
+\titleformat{\subsection}{\normalsize\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\pagestyle{fancy}\fancyhf{}\rhead{Phương pháp số MI3042}\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\allowdisplaybreaks
+\setlength{\emergencystretch}{3em}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries LỜI GIẢI BÀI TẬP PHƯƠNG PHÁP SỐ (MI3042)}\\[2pt]
+{\large Câu 3 -- Câu 42}
+\end{center}
+
+\noindent\textbf{Quy ước chung.}
+\begin{itemize}
+\item Đa thức $P_n(x)=a_nx^n+\dots+a_1x+a_0$: chỉ số $=$ số mũ; vector hệ số viết \textbf{từ bậc cao xuống bậc thấp} $(a_n;\dots;a_0)$, vd $3x^3-2x-1\leftrightarrow(3;\,0;\,-2;\,-1)$.
+\item Trong các bảng (tỷ) sai phân, \textbf{các ô được chọn để lập đa thức được khoanh khung}, vd \ob{0.1234}. Trong bảng Horner, ô khung là số dư $r_j$.
+\item Bảng tích: hàng đầu là đa thức hằng $1$; mỗi hàng sau nhân hàng trên với $(x-\text{mốc ghi ở cột đầu})$ bằng Horner nhân: với $A_{k,l}$ là hệ số của $x^l$ ở hàng $k$ và $z$ là mốc ở cột đầu hàng $k$ thì $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-z\,A_{k-1,l}$. Các hàng hệ số của bảng tích tạo thành ma trận $A$; với $C$ là vector hàng các hệ số $c_k$ thì vector hệ số của $\sum_kc_k\omega_k$ là $C\cdot A$.
+\item Bảng nhân (Câu 8--17): cột đầu ghi tích cơ sở (vd $t(t-1)$, $t^2(t^2-1)$), mỗi hàng là hệ số của tích đó theo luỹ thừa của biến; nhân từng hàng với hệ số $c_k$ tương ứng rồi cộng theo cột được dạng chính tắc.
+\item Số tính ra ghi tối đa 6 chữ số thập phân; số có $|v|<10^{-4}$ ghi dạng $a\cdot10^k$ với 6 chữ số thập phân ở $a$. Số liệu đề cho và sai phân của số liệu cách đều (hiệu các số cùng số chữ số thập phân) ghi đúng, không làm tròn.
+\end{itemize}
+
+%===================================================================== cau 3
+\section{Câu 3. Mốc nội suy tối ưu}
+
+\subsection{a) Xây dựng công thức $n$ mốc nội suy tối ưu trên $[-1,1]$ và trên $[a,b]$}
+
+\pp{Sai số nội suy.} Với $n$ mốc $x_0,\dots,x_{n-1}\in[a,b]$ và $P$ bậc $\le n-1$:
+\[ f(x)-P(x)=\frac{f^{(n)}(\xi)}{n!}\,w_n(x),\qquad w_n(x)=\prod_{i=0}^{n-1}(x-x_i). \]
+$w_n$ là đa thức bậc $n$ có hệ số cao nhất bằng 1; mốc tối ưu là mốc làm $\max_{[a,b]}|w_n(x)|$ nhỏ nhất.
+
+\pp{Trên $[-1,1]$.} Đa thức Chebyshev $T_n(t)=\cos(n\arccos t)$ có hệ số cao nhất $2^{n-1}$ và $|T_n(t)|\le1$. Trong các đa thức bậc $n$ có hệ số cao nhất bằng 1, $\tilde T_n=2^{1-n}T_n$ có $\max_{[-1,1]}|\tilde T_n|=2^{1-n}$ nhỏ nhất. Vậy chọn $w_n=\tilde T_n$, tức các mốc là nghiệm của $T_n$:
+\[ \boxed{t_i=\cos\frac{(2i+1)\pi}{2n},\ i=0,\dots,n-1,\qquad \min\max_{[-1,1]}|w_n|=\frac{1}{2^{n-1}}.} \]
+
+\pp{Trên $[a,b]$.} Đổi biến $x=\dfrac{a+b}{2}+\dfrac{b-a}{2}t$ ánh xạ $[-1,1]$ lên $[a,b]$. Khi đó $x-x_i=\frac{b-a}{2}(t-t_i)$ nên $w_n(x)=\left(\frac{b-a}{2}\right)^n\prod(t-t_i)$; bài toán trên $[a,b]$ tương đương bài toán trên $[-1,1]$:
+\[ \boxed{x_i=\frac{a+b}{2}+\frac{b-a}{2}\cos\frac{(2i+1)\pi}{2n},\qquad \min\max_{[a,b]}|w_n|=\left(\frac{b-a}{2}\right)^n\frac{1}{2^{n-1}}=\frac{(b-a)^n}{2^{2n-1}},} \]
+và khi đó $|f(x)-P(x)|\le\dfrac{M_n}{n!}\cdot\dfrac{(b-a)^n}{2^{2n-1}}$, $M_n=\max_{[a,b]}|f^{(n)}|$.
+
+\pp{Sắp tăng dần.} $\cos$ giảm trên $[0,\pi]$ nên $t_i$ ở trên giảm theo $i$. Dùng $t_i=-\cos\frac{(2i+1)\pi}{2n}=\cos\frac{(2(n-1-i)+1)\pi}{2n}$ (cùng tập nghiệm, đánh số ngược) thì $t_0<t_1<\dots<t_{n-1}$.
+
+\subsection{b) Thuật toán xác định $n$ mốc tối ưu sắp tăng dần trên $[a,b]$}
+\begin{thuattoan}{Mốc nội suy tối ưu}
+\item[Input:] số mốc $n$; đoạn $[a,b]$.
+\item[Output:] mảng $x=(x_0,\dots,x_{n-1})$, $x_0<x_1<\dots<x_{n-1}$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $n<1$ thì báo lỗi, dừng thuật toán.\newline Nếu $a=b$ thì báo lỗi, dừng thuật toán.\newline Nếu $a>b$ thì đổi chỗ $a$ và $b$.
+\item[Bước 1:] \textbf{Tính các mốc:} Lặp $i=0,\dots,n-1$: tính $x_i:=\dfrac{a+b}{2}-\dfrac{b-a}{2}\cos\dfrac{(2i+1)\pi}{2n}$.
+\item[Bước 2:] \textbf{Kết thúc:} Dừng thuật toán, trả về $x$.
+\end{thuattoan}
+
+\subsection{c) Áp dụng}
+\pp{Phương pháp.} Mốc tối ưu là nghiệm của đa thức Chebyshev $T_n$ đổi biến từ $[-1,1]$ sang $[a,b]$, sắp tăng dần (câu a, b): $x_i=\dfrac{a+b}{2}-\dfrac{b-a}{2}\cos\dfrac{(2i+1)\pi}{2n}$, $i=0,\dots,n-1$.
+
+\pp{$n=9$, $[a,b]=[-1,1]$:} $x_i=-\cos\dfrac{(2i+1)\pi}{18}$, $i=0,\dots,8$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$i$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+\midrule
+$x_i$ & $-0.984808$ & $-0.866025$ & $-0.642788$ & $-0.34202$ & $0$ & $0.34202$ & $0.642788$ & $0.866025$ & $0.984808$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\[ x = \bigl(-0.984808;\  -0.866025;\  -0.642788;\  -0.34202;\  0;\  0.34202;\  0.642788;\  0.866025;\  0.984808\bigr) \]
+
+\pp{$n=12$, $[a,b]=[3,6]$:} $x_i=4.5-1.5\cos\dfrac{(2i+1)\pi}{24}$, $i=0,\dots,11$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrrrr}
+\toprule
+$i$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ & $9$ & $10$ & $11$ \\
+\midrule
+$x_i$ & $3.012833$ & $3.114181$ & $3.30997$ & $3.586858$ & $3.925975$ & $4.304211$ & $4.695789$ & $5.074025$ & $5.413142$ & $5.69003$ & $5.885819$ & $5.987167$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{align*}
+x &= \bigl(3.012833;\  3.114181;\  3.30997;\  3.586858;\  3.925975;\  4.304211;\  \\
+&\quad 4.695789;\  5.074025;\  5.413142;\  5.69003;\  5.885819;\  5.987167\bigr)
+\end{align*}
+
+%===================================================================== cau 4
+\section{Câu 4. Sơ đồ Horner: giá trị, phép chia, đạo hàm}
+
+\subsection{a) Giá trị $P_n(c)$ \quad b) Chia $P_n(x)$ cho $(x-c)$}
+\begin{thuattoan}{Horner chia (giá trị, thương, số dư)}
+\item[Input:] vector hệ số $a=(a_n,\dots,a_0)$; số $c$.
+\item[Output:] thương $b=(b_{n-1},\dots,b_0)$; số dư $r=P_n(c)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Bỏ các hệ số $0$ ở đầu vector $a$.\newline Nếu không còn hệ số nào ($P_n\equiv0$) thì dừng thuật toán, trả về $b:=(0)$ và $r:=0$.\newline Đặt $n:=(\text{số phần tử của }a)-1$.
+\item[Bước 1:] \textbf{Đa thức hằng:} Nếu $n=0$ thì dừng thuật toán, trả về $b:=(0)$ và $r:=a_0$.
+\item[Bước 2:] \textbf{Khởi tạo:} Đặt $b_{n-1}:=a_n$.
+\item[Bước 3:] \textbf{Lặp chia:} Lặp $i=n-1,\dots,1$: tính $b_{i-1}:=a_i+c\,b_i$.
+\item[Bước 4:] \textbf{Số dư:} Tính $r:=a_0+c\,b_0$.\newline Dừng thuật toán, trả về $b$ và $r$.
+\end{thuattoan}
+
+\subsection{c) Đạo hàm cấp $k$ của $P_n$ tại $c$}
+\begin{thuattoan}{Đạo hàm cấp $0..k$ tại $c$ (Horner chia lặp)}
+\item[Input:] vector hệ số $a=(a_n,\dots,a_0)$; số $c$; cấp $k$.
+\item[Output:] vector $r=(r_0,\dots,r_K)$, $K=\min(k,n)$; vector $v=(v_0,\dots,v_k)$ với $v_j=P_n^{(j)}(c)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $k<0$ thì báo lỗi, dừng thuật toán.\newline Bỏ các hệ số $0$ ở đầu vector $a$.\newline Nếu không còn hệ số nào ($P_n\equiv0$) thì dừng thuật toán, trả về $r:=(0)$ và $v:=(0,\dots,0)$ ($k+1$ phần tử).\newline Đặt $n:=(\text{số phần tử của }a)-1$.
+\item[Bước 1:] \textbf{Khởi tạo:} Đặt $K:=\min(k,n)$.\newline Lặp $i=0,\dots,n$: đặt $b_i:=a_i$.
+\item[Bước 2:] \textbf{Chia lặp:} Lặp $j=0,\dots,K$:
+  \begin{con}
+  \item[2.1:] Lặp $i=n-1,\dots,j$: tính $b_i:=b_i+c\,b_{i+1}$ (chia cho $x-c$).
+  \item[2.2:] Đặt $r_j:=b_j$. Tính $v_j:=j!\,r_j$.
+  \end{con}
+\item[Bước 3:] \textbf{Đạo hàm bậc cao:} Lặp $j=K+1,\dots,k$: đặt $v_j:=0$.\newline Dừng thuật toán, trả về $r$ và $v$.
+\end{thuattoan}
+
+\subsection{d) Áp dụng: $P(x)=3x^3-2x-1$, $a=(3;\,0;\,-2;\,-1)$}
+\pp{Phương pháp} (Horner chia lặp, câu c). Chia liên tiếp $P$ cho $(x-c)$; số dư lần chia thứ $j$ là $r_j=\frac{P^{(j)}(c)}{j!}$. Hàng ``Hệ số'' là $b^{(-1)}_i=a_i$; hàng $j$ ghi $b^{(j)}_i$ ($i=3,\dots,j$) sau lần chia thứ $j$, hàng $c$ phía trên ghi $c\,b^{(j)}_{i+1}$:
+\[ b^{(j)}_3=a_3,\qquad b^{(j)}_i=b^{(j-1)}_i+c\,b^{(j)}_{i+1}\ \ (i=2,\dots,j),\qquad r_j=b^{(j)}_j,\qquad P^{(j)}(c)=j!\,r_j,\qquad j=0,\dots,3. \]
+Lần chia $j=0$ cho thương $b^{(0)}_3x^2+b^{(0)}_2x+b^{(0)}_1$ và số dư $r_0=P(c)$; $P^{(j)}(c)=0$ với $j\ge4$.
+
+\pp{$c=0$:}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrr}
+\toprule
+ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+$\text{Hệ số}$ & $3$ & $0$ & $-2$ & $-1$ \\
+$c=0$ &  & $0$ & $0$ & $0$ \\
+$j=0$ & $3$ & $0$ & $-2$ & \ob{-1} \\
+\midrule
+$c=0$ &  & $0$ & $0$ &  \\
+$j=1$ & $3$ & $0$ & \ob{-2} &  \\
+\midrule
+$c=0$ &  & $0$ &  &  \\
+$j=2$ & $3$ & \ob{0} &  &  \\
+\midrule
+$c=0$ &  &  &  &  \\
+$j=3$ & \ob{3} &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+$P(0)=r_0=-1$; thương $3x^{2} - 2$, dư $-1$;\\
+$(P,P',P'',P''')(0)=(0!\,r_0;\ 1!\,r_1;\ 2!\,r_2;\ 3!\,r_3)=\left(-1;\ -2;\ 0;\ 18\right)$.
+
+\pp{$c=2.15$:}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrr}
+\toprule
+ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+$\text{Hệ số}$ & $3$ & $0$ & $-2$ & $-1$ \\
+$c=2.15$ &  & $6.45$ & $13.8675$ & $25.515125$ \\
+$j=0$ & $3$ & $6.45$ & $11.8675$ & \ob{24.515125} \\
+\midrule
+$c=2.15$ &  & $6.45$ & $27.735$ &  \\
+$j=1$ & $3$ & $12.9$ & \ob{39.6025} &  \\
+\midrule
+$c=2.15$ &  & $6.45$ &  &  \\
+$j=2$ & $3$ & \ob{19.35} &  &  \\
+\midrule
+$c=2.15$ &  &  &  &  \\
+$j=3$ & \ob{3} &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+$P(2.15)=r_0=24.515125$; thương $3x^{2} + 6.45x + 11.8675$, dư $24.515125$;\\
+$(P,P',P'',P''')(2.15)=(0!\,r_0;\ 1!\,r_1;\ 2!\,r_2;\ 3!\,r_3)=\left(24.515125;\ 39.6025;\ 38.7;\ 18\right)$.
+
+%===================================================================== cau 5
+\section{Câu 5. Phép nhân Horner, đa thức $w_{n+1}(x)$}
+
+\subsection{a) Nhân $P_n(x)$ với $(x-c)$}
+\begin{thuattoan}{Horner nhân}
+\item[Input:] vector hệ số $a=(a_n,\dots,a_0)$; số $c$.
+\item[Output:] vector $d=(d_{n+1},\dots,d_0)$ với $P_n(x)\,(x-c)=\sum_{i=0}^{n+1}d_ix^i$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Bỏ các hệ số $0$ ở đầu vector $a$.\newline Nếu không còn hệ số nào ($P_n\equiv0$) thì dừng thuật toán, trả về $d:=(0)$.\newline Đặt $n:=(\text{số phần tử của }a)-1$.
+\item[Bước 1:] \textbf{Hệ số đầu:} Đặt $d_{n+1}:=a_n$.
+\item[Bước 2:] \textbf{Lặp nhân:} Lặp $i=n,\dots,1$: tính $d_i:=a_{i-1}-c\,a_i$.
+\item[Bước 3:] \textbf{Hệ số tự do:} Tính $d_0:=-c\,a_0$.\newline Dừng thuật toán, trả về $d$.
+\end{thuattoan}
+
+\subsection{b) Hệ số của $w_{n+1}(x)=\prod_{k=0}^{n}(x-x_k)$}
+\begin{thuattoan}{Bảng tích (nhân Horner lặp)}
+\item[Input:] vector mốc $x=(x_0,\dots,x_n)$.
+\item[Output:] vector $p=(p_{n+1},\dots,p_0)$, $p_{n+1}=1$, với $w_{n+1}(x)=\sum_{l=0}^{n+1}p_lx^l$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu không có mốc nào thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.
+\item[Bước 1:] \textbf{Khởi tạo:} Đặt $p_0:=1$.
+\item[Bước 2:] \textbf{Nhân dần từng thừa số:} Lặp $i=0,\dots,n$:
+  \begin{con}
+  \item[2.1:] Đặt $p_{i+1}:=p_i$.
+  \item[2.2:] Lặp $l=i,\dots,1$: tính $p_l:=p_{l-1}-x_i\,p_l$.
+  \item[2.3:] Tính $p_0:=-x_i\,p_0$.
+  \end{con}
+\item[Bước 3:] \textbf{Kết thúc:} Dừng thuật toán, trả về $p$.
+\end{thuattoan}
+
+\subsection{c) Áp dụng: $x_k=2;\ 2.4;\ 2.7;\ 3;\ 3.1;\ 3.4$}
+\pp{Phương pháp} (bảng tích, câu b). Nhân dần $1$ với từng thừa số $(x-x_{k-1})$ bằng Horner nhân; $A_{k,l}$ là hệ số của $x^l$ ở hàng $k$ ($k=0,\dots,6$); hàng $0$ là đa thức $1$, hàng $k$ là hàng $k-1$ nhân với $(x-x_{k-1})$ (cột đầu ghi $x_{k-1}$):
+\[ A_{0,0}=1,\qquad A_{k,l}=A_{k-1,l-1}-x_{k-1}\,A_{k-1,l}\quad(l=0,\dots,k;\ A_{k-1,-1}=A_{k-1,k}=0); \]
+hàng cuối là $w_6$.
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$x_{k-1}$ & $x^{6}$ & $x^{5}$ & $x^{4}$ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+ &  &  &  &  &  &  & $1$ \\
+$2$ &  &  &  &  &  & $1$ & $-2$ \\
+$2.4$ &  &  &  &  & $1$ & $-4.4$ & $4.8$ \\
+$2.7$ &  &  &  & $1$ & $-7.1$ & $16.68$ & $-12.96$ \\
+$3$ &  &  & $1$ & $-10.1$ & $37.98$ & $-63$ & $38.88$ \\
+$3.1$ &  & $1$ & $-13.2$ & $69.29$ & $-180.738$ & $234.18$ & $-120.528$ \\
+$3.4$ & \ob{1} & \ob{-16.6} & \ob{114.17} & \ob{-416.324} & \ob{848.6892} & \ob{-916.74} & \ob{409.7952} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+Dạng chính tắc của $w_6(x)=(x-2)(x-2.4)(x-2.7)(x-3)(x-3.1)(x-3.4)$:
+\[ w_6(x) = x^{6} - 16.6x^{5} + 114.17x^{4} - 416.324x^{3} + 848.6892x^{2} - 916.74x + 409.7952 \]
+\end{ketluan}
+
+%===================================================================== cau 6
+\section{Câu 6. Thuật toán đa thức nội suy Lagrange}
+
+\begin{thuattoan}{Đa thức nội suy Lagrange dạng chính tắc}
+\item[Input:] vector $x=(x_0,\dots,x_n)$, $y=(y_0,\dots,y_n)$.
+\item[Output:] vector $a=(a_n,\dots,a_0)$ — hệ số của đa thức nội suy Lagrange $P_n(x)=\sum_{l=0}^{n}a_lx^l$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.
+\item[Bước 1:] \textbf{Tích $w_{n+1}$:} Tính vector $p=(p_{n+1},\dots,p_0)$ — hệ số của $w_{n+1}(x)$ — theo thuật toán Câu 5b.
+\item[Bước 2:] \textbf{Khởi tạo:} Khởi tạo vector $a:=(0,\dots,0)$ ($n+1$ phần tử).
+\item[Bước 3:] \textbf{Cộng dồn từng mốc:} Lặp $i=0,\dots,n$:
+  \begin{con}
+  \item[3.1:] Chia $w_{n+1}$ cho $(x-x_i)$ theo thuật toán Câu 4a (vector $p$, $c:=x_i$), được vector thương \mbox{$q=(q_n,\dots,q_0)$}.
+  \item[3.2:] Đặt $D_i:=1$.\newline Lặp $j=0,\dots,n$, $j\ne i$: tính $D_i:=D_i\,(x_i-x_j)$.
+  \item[3.3:] Lặp $l=0,\dots,n$: tính $a_l:=a_l+\dfrac{y_i}{D_i}\,q_l$.
+  \end{con}
+\item[Bước 4:] \textbf{Kết thúc:} Dừng thuật toán, trả về $a$.
+\end{thuattoan}
+
+%===================================================================== cau 7
+\section{Câu 7. Đa thức nội suy Lagrange của bảng số liệu}
+
+\pp{Phương pháp} (thuật toán Câu 6). Đa thức nội suy Lagrange viết qua đa thức $w_{n+1}$ và các thương $q^{(i)}$:
+\[ P_5(x)=\sum_{i=0}^{5}\frac{y_i}{D_i}\,q^{(i)}(x),\qquad q^{(i)}(x)=\frac{w_6(x)}{x-x_i},\qquad D_i=\prod_{j\ne i}(x_i-x_j). \]
+
+\pp{Bảng tích} (hàng cuối là hệ số của $w_6=\sum p_lx^l$; $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-x_{k-1}A_{k-1,l}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$x_{k-1}$ & $x^{6}$ & $x^{5}$ & $x^{4}$ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+ &  &  &  &  &  &  & $1$ \\
+$1.2$ &  &  &  &  &  & $1$ & $-1.2$ \\
+$1.5$ &  &  &  &  & $1$ & $-2.7$ & $1.8$ \\
+$1.7$ &  &  &  & $1$ & $-4.4$ & $6.39$ & $-3.06$ \\
+$1.8$ &  &  & $1$ & $-6.2$ & $14.31$ & $-14.562$ & $5.508$ \\
+$2.1$ &  & $1$ & $-8.3$ & $27.33$ & $-44.613$ & $36.0882$ & $-11.5668$ \\
+$2.3$ & $1$ & $-10.6$ & $46.42$ & $-107.472$ & $138.6981$ & $-94.56966$ & $26.60364$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Bảng thương} (hàng $i$: chia $w_6$ cho $(x-x_i)$ bằng Horner; $Q_{i,l}$ là hệ số của $x^l$ trong $q^{(i)}$, $p_l$ lấy ở hàng cuối bảng tích):
+\[ Q_{i,5}=p_6=1,\qquad Q_{i,l-1}=p_l+x_i\,Q_{i,l}\ \ (l=5,\dots,1),\qquad \text{dư}=p_0+x_i\,Q_{i,0}=0. \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $x^{5}$ & $x^{4}$ & $x^{3}$ & $x^{2}$ & $x$ & $1$ & $\text{dư}$ \\
+\midrule
+$0$ & $1.2$ & $1$ & $-9.4$ & $35.14$ & $-65.304$ & $60.3333$ & $-22.1697$ & $0$ \\
+$1$ & $1.5$ & $1$ & $-9.1$ & $32.77$ & $-58.317$ & $51.2226$ & $-17.73576$ & $0$ \\
+$2$ & $1.7$ & $1$ & $-8.9$ & $31.29$ & $-54.279$ & $46.4238$ & $-15.6492$ & $0$ \\
+$3$ & $1.8$ & $1$ & $-8.8$ & $30.58$ & $-52.428$ & $44.3277$ & $-14.7798$ & $0$ \\
+$4$ & $2.1$ & $1$ & $-8.5$ & $28.57$ & $-47.475$ & $39.0006$ & $-12.6684$ & $0$ \\
+$5$ & $2.3$ & $1$ & $-8.3$ & $27.33$ & $-44.613$ & $36.0882$ & $-11.5668$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Bảng hệ số} (ô hàng $i$, cột $j$: $x_i-x_j$; $D_i$ là tích các ô $j\ne i$ của hàng $i$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $j=0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $D_i$ & $y_i$ & $y_i/D_i$ \\
+\midrule
+$0$ & $1.2$ & $\text{--}$ & $-0.3$ & $-0.5$ & $-0.6$ & $-0.9$ & $-1.1$ & $-0.0891$ & $0.892$ & $-10.011223$ \\
+$1$ & $1.5$ & $0.3$ & $\text{--}$ & $-0.2$ & $-0.3$ & $-0.6$ & $-0.8$ & $0.00864$ & $1.179$ & $136.458333$ \\
+$2$ & $1.7$ & $0.5$ & $0.2$ & $\text{--}$ & $-0.1$ & $-0.4$ & $-0.6$ & $-0.0024$ & $1.358$ & $-565.833333$ \\
+$3$ & $1.8$ & $0.6$ & $0.3$ & $0.1$ & $\text{--}$ & $-0.3$ & $-0.5$ & $0.0027$ & $1.445$ & $535.185185$ \\
+$4$ & $2.1$ & $0.9$ & $0.6$ & $0.4$ & $0.3$ & $\text{--}$ & $-0.2$ & $-0.01296$ & $1.688$ & $-130.246914$ \\
+$5$ & $2.3$ & $1.1$ & $0.8$ & $0.6$ & $0.5$ & $0.2$ & $\text{--}$ & $0.0528$ & $1.839$ & $34.829545$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Hệ số của $P_5$:} với vector hàng $Y=\bigl(\frac{y_0}{D_0},\dots,\frac{y_5}{D_5}\bigr)$ và ma trận $Q$ (6 cột hệ số của bảng thương):
+\[ P_5=Y\cdot Q = \bigl(0.381594;\  -3.364759;\  11.720314;\  -20.267374;\  18.363141;\  -6.183818\bigr) \]
+\begin{ketluan}
+\[ P_5(x) = 0.381594x^{5} - 3.364759x^{4} + 11.720314x^{3} - 20.267374x^{2} + 18.363141x - 6.183818 \]
+\end{ketluan}
+
+%===================================================================== cau 8
+\section{Câu 8. Đa thức nội suy Newton tiến (mốc bất kỳ)}
+
+\pp{Phương pháp.} Mốc không cách đều nên dùng tỷ sai phân. Công thức nội suy Newton tiến bậc $5$ có dạng:
+\begin{align*}
+P_{5}(x) &= y_{0} +f[x_{0},x_{1}]\,(x-x_{0}) +f[x_{0},\dots,x_{2}]\,(x-x_{0})(x-x_{1}) +f[x_{0},\dots,x_{3}]\,(x-x_{0})(x-x_{1})(x-x_{2}) \\
+&\quad +f[x_{0},\dots,x_{4}]\,(x-x_{0})(x-x_{1})\cdots(x-x_{3}) +f[x_{0},\dots,x_{5}]\,(x-x_{0})(x-x_{1})\cdots(x-x_{4})
+\end{align*}
+
+\subsection{a) Đa thức Newton tiến}
+\pp{Bảng tỷ sai phân} (hàng $i$, cột TSP$k$ là $f[x_{i-k},\dots,x_i]$; đường chéo khung $=c_k$):
+\[ f[x_{i-k},\dots,x_i]=\frac{f[x_{i-k+1},\dots,x_i]-f[x_{i-k},\dots,x_{i-1}]}{x_i-x_{i-k}}. \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\text{TSP1}$ & $\text{TSP2}$ & $\text{TSP3}$ & $\text{TSP4}$ & $\text{TSP5}$ \\
+\midrule
+$0$ & $1.2$ & \ob{0.7247} &  &  &  &  &  \\
+$1$ & $1.5$ & $0.1415$ & \ob{-1.944} &  &  &  &  \\
+$2$ & $1.7$ & $-0.2577$ & $-1.996$ & \ob{-0.104} &  &  &  \\
+$3$ & $1.9$ & $-0.6466$ & $-1.9445$ & $0.12875$ & \ob{0.3325} &  &  \\
+$4$ & $2.1$ & $-1.0097$ & $-1.8155$ & $0.3225$ & $0.322917$ & \ob{-0.010648} &  \\
+$5$ & $2.4$ & $-1.4748$ & $-1.550333$ & $0.530333$ & $0.296905$ & $-0.028902$ & \ob{-0.015212} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{5}(x) &= 0.7247 -1.944(x-1.2) -0.104(x-1.2)(x-1.5) +0.3325(x-1.2)(x-1.5)(x-1.7) \\
+&\quad -0.010648(x-1.2)(x-1.5)\cdots(x-1.9) -0.015212(x-1.2)(x-1.5)\cdots(x-2.1)
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\[ c = \bigl(0.7247;\  -1.944;\  -0.104;\  0.3325;\  -0.010648;\  -0.015212\bigr) \]
+Khai triển các tích cơ sở theo luỹ thừa của $x$ ta có bảng nhân (hàng $k$: $\omega_k(x)=\omega_{k-1}(x)\cdot(x-x_{k-1})$; $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-x_{k-1}\,A_{k-1,l}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & $x^{5}$ & $x^{4}$ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$(x-1.2)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-1.2$ \\
+$(x-1.2)(x-1.5)$ & $0$ & $0$ & $0$ & $1$ & $-2.7$ & $1.8$ \\
+$(x-1.2)(x-1.5)(x-1.7)$ & $0$ & $0$ & $1$ & $-4.4$ & $6.39$ & $-3.06$ \\
+$(x-1.2)(x-1.5)\cdots(x-1.9)$ & $0$ & $1$ & $-6.3$ & $14.75$ & $-15.201$ & $5.814$ \\
+$(x-1.2)(x-1.5)\cdots(x-2.1)$ & $1$ & $-8.4$ & $27.98$ & $-46.176$ & $37.7361$ & $-12.2094$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\[ P_{5}(x) = -0.015212x^{5} + 0.11713x^{4} - 0.026038x^{3} - 1.021647x^{2} + 0.04931x + 1.976667 \]
+
+\subsection{b) Tính gần đúng $f(1.8)$, $f'''(1.8)$}
+Tại $\bar x=1.8$, tính $P_5(1.8)$ và $P_5'''(1.8)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(1.8)\approx P_5(1.8)=r_0=-0.454424,\qquad f'''(1.8)\approx P_5'''(1.8)=3!\,r_3=6\cdot0.324438=1.946627. \]
+
+%===================================================================== cau 9
+\section{Câu 9. Đa thức nội suy Newton lùi (mốc bất kỳ)}
+
+\pp{Phương pháp.} Mốc không cách đều nên dùng tỷ sai phân; Newton lùi xuất phát từ $x_5=3.2$. Công thức nội suy Newton lùi bậc $5$ có dạng:
+\begin{align*}
+P_{5}(x) &= y_{5} +f[x_{4},x_{5}]\,(x-x_{5}) +f[x_{3},\dots,x_{5}]\,(x-x_{5})(x-x_{4}) +f[x_{2},\dots,x_{5}]\,(x-x_{5})(x-x_{4})(x-x_{3}) \\
+&\quad +f[x_{1},\dots,x_{5}]\,(x-x_{5})(x-x_{4})\cdots(x-x_{2}) +f[x_{0},\dots,x_{5}]\,(x-x_{5})(x-x_{4})\cdots(x-x_{1})
+\end{align*}
+
+\subsection{a) Đa thức Newton lùi}
+\pp{Bảng tỷ sai phân} (hàng $i$, cột TSP$k$ là $f[x_{i-k},\dots,x_i]$; hàng cuối khung $=c_k$):
+\[ f[x_{i-k},\dots,x_i]=\frac{f[x_{i-k+1},\dots,x_i]-f[x_{i-k},\dots,x_{i-1}]}{x_i-x_{i-k}}. \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\text{TSP1}$ & $\text{TSP2}$ & $\text{TSP3}$ & $\text{TSP4}$ & $\text{TSP5}$ \\
+\midrule
+$0$ & $2.2$ & $1.617$ &  &  &  &  &  \\
+$1$ & $2.3$ & $1.4914$ & $-1.256$ &  &  &  &  \\
+$2$ & $2.6$ & $1.031$ & $-1.534667$ & $-0.696667$ &  &  &  \\
+$3$ & $2.7$ & $0.8548$ & $-1.762$ & $-0.568333$ & $0.256667$ &  &  \\
+$4$ & $3$ & $0.2822$ & $-1.908667$ & $-0.366667$ & $0.288095$ & $0.039286$ &  \\
+$5$ & $3.2$ & \ob{-0.1167} & \ob{-1.9945} & \ob{-0.171667} & \ob{0.325} & \ob{0.041005} & \ob{0.00172} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{5}(x) &= -0.1167 -1.9945(x-3.2) -0.171667(x-3.2)(x-3) +0.325(x-3.2)(x-3)(x-2.7) \\
+&\quad +0.041005(x-3.2)(x-3)\cdots(x-2.6) +0.00172(x-3.2)(x-3)\cdots(x-2.3)
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\[ c = \bigl(-0.1167;\  -1.9945;\  -0.171667;\  0.325;\  0.041005;\  0.00172\bigr) \]
+Khai triển các tích cơ sở theo luỹ thừa của $x$ ta có bảng nhân (hàng $k$: $\omega_k(x)=\omega_{k-1}(x)\cdot(x-x_{6-k})$; $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-x_{6-k}\,A_{k-1,l}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & $x^{5}$ & $x^{4}$ & $x^{3}$ & $x^{2}$ & $x$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$(x-3.2)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-3.2$ \\
+$(x-3.2)(x-3)$ & $0$ & $0$ & $0$ & $1$ & $-6.2$ & $9.6$ \\
+$(x-3.2)(x-3)(x-2.7)$ & $0$ & $0$ & $1$ & $-8.9$ & $26.34$ & $-25.92$ \\
+$(x-3.2)(x-3)\cdots(x-2.6)$ & $0$ & $1$ & $-11.5$ & $49.48$ & $-94.404$ & $67.392$ \\
+$(x-3.2)(x-3)\cdots(x-2.3)$ & $1$ & $-13.8$ & $75.93$ & $-208.208$ & $284.5212$ & $-155.0016$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\[ P_{5}(x) = 0.00172x^{5} + 0.017275x^{4} - 0.015993x^{3} - 1.393254x^{2} + 4.248526x - 1.309409 \]
+
+\subsection{b) Tính gần đúng $f(2.4)$, $f^{(4)}(2.4)$}
+Tại $\bar x=2.4$, tính $P_5(2.4)$ và $P_5^{(4)}(2.4)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(2.4)\approx P_5(2.4)=r_0=1.350886,\qquad f^{(4)}(2.4)\approx P_5^{(4)}(2.4)=4!\,r_4=24\cdot0.03791=0.909841. \]
+
+%===================================================================== cau 10
+\section{Câu 10. Thuật toán đa thức nội suy Newton tiến / lùi}
+
+\begin{thuattoan}{Newton tiến / lùi, mốc bất kỳ}
+\item[Input:] vector $x=(x_0,\dots,x_n)$, $y=(y_0,\dots,y_n)$; chiều (tiến hoặc lùi); điểm $\bar x$; cấp đạo hàm $r$.
+\item[Output:] vector $a=(a_n,\dots,a_0)$ với $P_n(x)=\sum_la_lx^l$; vector $f=(f_0,\dots,f_r)$, $f_j\approx f^{(j)}(\bar x)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $r<0$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Bảng tỷ sai phân:} Khởi tạo ma trận $T$ cỡ $(n+1)\times(n+1)$ ($T_{i,k}=f[x_{i-k},\dots,x_i]$).\newline Lặp $i=0,\dots,n$: đặt $T_{i,0}:=y_i$.\newline Lặp lồng $k=1,\dots,n$; $i=k,\dots,n$: tính $T_{i,k}:=\dfrac{T_{i,k-1}-T_{i-1,k-1}}{x_i-x_{i-k}}$.
+\item[Bước 2:] \textbf{Hệ số:} Lặp $k=0,\dots,n$:\thut nếu tiến thì đặt $c_k:=T_{k,k}$;\thut nếu lùi thì đặt $c_k:=T_{n,k}$.
+\item[Bước 3:] \textbf{Bảng tích, cộng dồn:} Khởi tạo vector $e=(e_0,e_1,\dots,e_n):=(1,0,\dots,0)$, $a=(a_0,a_1,\dots,a_n):=(c_0,0,\dots,0)$, gồm $n+1$ phần tử.\newline Lặp $k=1,\dots,n$:
+  \begin{con}
+  \item[3.1:] Nếu tiến thì đặt $z:=x_{k-1}$; nếu lùi thì đặt $z:=x_{n-k+1}$.\newline Nhân vector $e$ với $(x-z)$ theo thuật toán Câu 5a.
+  \item[3.2:] Lặp $l=0,\dots,k$: tính $a_l:=a_l+c_k\,e_l$.
+  \end{con}
+\item[Bước 4:] \textbf{Giá trị, đạo hàm:} Gọi thuật toán Câu 4c với vector $a$, $c:=\bar x$, cấp $k:=r$, được vector $f=(f_0,\dots,f_r)$, $f_j=P_n^{(j)}(\bar x)$.\newline Dừng thuật toán, trả về $a$ và $f$.
+\end{thuattoan}
+
+\begin{thuattoan}{Newton tiến / lùi, mốc cách đều}
+\item[Input:] vector $x=(x_0,\dots,x_n)$ cách đều, $y=(y_0,\dots,y_n)$; chiều (tiến hoặc lùi); điểm $\bar x$; cấp đạo hàm $r$.
+\item[Output:] vector $b=(b_n,\dots,b_0)$ với $P_n(t)=\sum_lb_lt^l$ ($t=\frac{x-x_0}{h}$ nếu tiến, $t=\frac{x-x_n}{h}$ nếu lùi); vector $f=(f_0,\dots,f_r)$, $f_j\approx f^{(j)}(\bar x)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Nếu $r<0$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Kiểm tra cách đều:} Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì báo ``mốc không cách đều'', dùng thuật toán mốc bất kỳ, dừng thuật toán.
+\item[Bước 2:] \textbf{Bảng sai phân:} Khởi tạo ma trận $T$ cỡ $(n+1)\times(n+1)$ ($T_{i,k}=\Delta^ky_{i-k}$).\newline Lặp $i=0,\dots,n$: đặt $T_{i,0}:=y_i$.\newline Lặp lồng $k=1,\dots,n$; $i=k,\dots,n$: tính $T_{i,k}:=T_{i,k-1}-T_{i-1,k-1}$.
+\item[Bước 3:] \textbf{Hệ số:} Lặp $k=0,\dots,n$:\thut nếu tiến thì tính $c_k:=T_{k,k}/k!$;\thut nếu lùi thì tính $c_k:=T_{n,k}/k!$.
+\item[Bước 4:] \textbf{Bảng tích, cộng dồn:} Khởi tạo vector $e=(e_0,e_1,\dots,e_n):=(1,0,\dots,0)$, $b=(b_0,b_1,\dots,b_n):=(c_0,0,\dots,0)$, gồm $n+1$ phần tử.\newline Lặp $k=1,\dots,n$:
+  \begin{con}
+  \item[4.1:] Nếu tiến thì đặt $z:=k-1$; nếu lùi thì đặt $z:=-(k-1)$.\newline Nhân vector $e$ với $(t-z)$ theo thuật toán Câu 5a.
+  \item[4.2:] Lặp $l=0,\dots,k$: tính $b_l:=b_l+c_k\,e_l$.
+  \end{con}
+\item[Bước 5:] \textbf{Biến chuẩn hoá:} Nếu tiến thì tính $\bar t:=(\bar x-x_0)/h$; nếu lùi thì tính $\bar t:=(\bar x-x_n)/h$.
+\item[Bước 6:] \textbf{Giá trị, đạo hàm:} Gọi thuật toán Câu 4c với vector $b$, $c:=\bar t$, cấp $k:=r$, được vector $d=(d_0,\dots,d_r)$.\newline Lặp $j=0,\dots,r$: tính $f_j:=d_j/h^j$.\newline Dừng thuật toán, trả về $b$ và $f$.
+\end{thuattoan}
+
+%===================================================================== cau 11
+\section{Câu 11. Trích xuất mốc và nội suy Newton trên bảng dài}
+
+\subsection{a) Thuật toán trích xuất $k$ điểm nội suy phù hợp để tính $f(\bar x)$}
+\begin{thuattoan}{Trích xuất $k$ mốc gần $\bar x$ nhất}
+\item[Input:] vector $x=(x_0,\dots,x_n)$ cách đều, $y=(y_0,\dots,y_n)$; điểm $\bar x$; số mốc $k$.
+\item[Output:] chỉ số $L$, $R$ ($R-L+1=k$); vector $X=(x_L,\dots,x_R)$, $Y=(y_L,\dots,y_R)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì báo ``mốc không cách đều'', dừng thuật toán.\newline Nếu $k<1$ thì báo lỗi, dừng thuật toán.\newline Nếu $k>n+1$ thì báo ``không đủ mốc'', đặt $k:=n+1$.\newline Nếu $\bar x<x_0$ hoặc $\bar x>x_n$ thì cảnh báo ngoại suy.
+\item[Bước 1:] \textbf{Mốc gần nhất:} Tính $j:=\operatorname{round}\dfrac{\bar x-x_0}{h}$ (số nguyên gần nhất).\newline Nếu $j<0$ thì đặt $j:=0$; nếu $j>n$ thì đặt $j:=n$.\newline Đặt $L:=j$, $R:=j$.
+\item[Bước 2:] \textbf{Kết nạp dần:} Lặp $s=2,\dots,k$:\thut nếu $L=0$ thì $R:=R+1$;\thut ngược lại nếu $R=n$ thì $L:=L-1$;\thut ngược lại nếu $\bar x-x_{L-1}\le x_{R+1}-\bar x$ thì $L:=L-1$, còn không thì $R:=R+1$.
+\item[Bước 3:] \textbf{Kết thúc:} Đặt $X:=(x_L,\dots,x_R)$, $Y:=(y_L,\dots,y_R)$.\newline Dừng thuật toán, trả về $L$, $R$, $X$, $Y$.
+\end{thuattoan}
+
+\subsection{b) Trích xuất 9 điểm cho $\bar x=3.52$}
+\pp{Xử lý dữ liệu.} File \texttt{data Câu 11.xlsx} (sheet đầu): cột A là $x$, cột B là $y$; ô B1 $=2.95$ không có $x$ đi kèm nên bị loại (dòng 1, ô $x$ rỗng). Ta có bảng dữ liệu gồm $N=141$ mốc cách đều $x_i=1+0.1\,i$ ($i=\overline{0,140}$, $x_i\in[1;\,15]$, bước lưới $h=0.1$).
+
+Thuật toán câu a ($\bar x=3.52$, $k=9$): mốc gần $\bar x$ nhất là $x_{25}=3.5$ ($j=\operatorname{round}\tfrac{3.52-1}{0.1}=25$); thêm lần lượt $x_{26},x_{24},x_{27},x_{23},x_{28},x_{22},x_{29},x_{21}$ $\Rightarrow$ $L=21$, $R=29$. Đánh số lại $i=0..8$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$i$ & $0$ & $1$ & $2$ & $3$ & $4$ & $5$ & $6$ & $7$ & $8$ \\
+\midrule
+$\text{chỉ số gốc}$ & $21$ & $22$ & $23$ & $24$ & $25$ & $26$ & $27$ & $28$ & $29$ \\
+$x_i$ & $3.1$ & $3.2$ & $3.3$ & $3.4$ & $3.5$ & $3.6$ & $3.7$ & $3.8$ & $3.9$ \\
+$y_i$ & $3.1624709$ & $3.1125386$ & $3.0634802$ & $3.016785$ & $2.9739188$ & $2.936309$ & $2.9053306$ & $2.8822923$ & $2.8684234$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\subsection{c) Đa thức Newton tiến, $f(\bar x)$, $f'(\bar x)$}
+\pp{Phương pháp.} 9 mốc cách đều $h=0.1$ nên dùng Newton tiến mốc cách đều. Đặt biến chuẩn hoá $t=\dfrac{x-x_0}{h}=\dfrac{x-3.1}{0.1}$. Công thức nội suy Newton tiến bậc $8$ có dạng:
+\begin{align*}
+P_{8}(t) &= y_0 +\Delta y_0\,t +\dfrac{\Delta^{2}y_0}{2!}t(t-1) +\dfrac{\Delta^{3}y_0}{3!}t(t-1)(t-2) \\
+&\quad +\dfrac{\Delta^{4}y_0}{4!}t(t-1)(t-2)(t-3) +\cdots +\dfrac{\Delta^{8}y_0}{8!}t(t-1)\cdots(t-7)
+\end{align*}
+
+\pp{Bảng sai phân} (hàng $i$, cột $\Delta^k$ là $\Delta^ky_{i-k}$; đường chéo khung $=\Delta^ky_0$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,8;\ i=0,\dots,8-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta^{1}$ & $\Delta^{2}$ & $\Delta^{3}$ & $\Delta^{4}$ & $\Delta^{5}$ & $\Delta^{6}$ & $\Delta^{7}$ & $\Delta^{8}$ \\
+\midrule
+$0$ & $3.1$ & \ob{3.1624709} &  &  &  &  &  &  &  &  \\
+$1$ & $3.2$ & $3.1125386$ & \ob{-0.0499323} &  &  &  &  &  &  &  \\
+$2$ & $3.3$ & $3.0634802$ & $-0.0490584$ & \ob{0.0008739} &  &  &  &  &  &  \\
+$3$ & $3.4$ & $3.0167850$ & $-0.0466952$ & $0.0023632$ & \ob{0.0014893} &  &  &  &  &  \\
+$4$ & $3.5$ & $2.9739188$ & $-0.0428662$ & $0.0038290$ & $0.0014658$ & \ob{-0.0000235} &  &  &  &  \\
+$5$ & $3.6$ & $2.9363090$ & $-0.0376098$ & $0.0052564$ & $0.0014274$ & $-0.0000384$ & \ob{-0.0000149} &  &  &  \\
+$6$ & $3.7$ & $2.9053306$ & $-0.0309784$ & $0.0066314$ & $0.0013750$ & $-0.0000524$ & $-0.0000140$ & \ob{0.0000009} &  &  \\
+$7$ & $3.8$ & $2.8822923$ & $-0.0230383$ & $0.0079401$ & $0.0013087$ & $-0.0000663$ & $-0.0000139$ & $0.0000001$ & \ob{-0.0000008} &  \\
+$8$ & $3.9$ & $2.8684234$ & $-0.0138689$ & $0.0091694$ & $0.0012293$ & $-0.0000794$ & $-0.0000131$ & $0.0000008$ & $0.0000007$ & \ob{0.0000015} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{8}(t) &= 3.1624709 -0.0499323t +\dfrac{0.0008739}{2!}t(t-1) \\
+&\quad +\dfrac{0.0014893}{3!}t(t-1)(t-2) +\dfrac{-0.0000235}{4!}t(t-1)(t-2)(t-3) +\cdots \\
+ &= 3.162471 -0.049932t +0.000437t(t-1) +0.000248t(t-1)(t-2) \\
+&\quad -9.791667\cdot10^{-7}\,t(t-1)(t-2)(t-3) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\begin{align*}
+c &= \bigl(3.162471;\  -0.049932;\  0.000437;\  0.000248;\  -9.791667\cdot10^{-7};\  \\
+&\quad -1.241667\cdot10^{-7};\  1.25\cdot10^{-9};\  -1.587302\cdot10^{-10};\  3.720238\cdot10^{-11}\bigr)
+\end{align*}
+Khai triển các tích cơ sở theo luỹ thừa của $t$ ta có bảng nhân (hàng $k$: $\omega_k(t)=\omega_{k-1}(t)\cdot(t-z_{k-1})$, $z_{k-1}=k-1$; $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-(k-1)\,A_{k-1,l}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & $t^{8}$ & $t^{7}$ & $t^{6}$ & $t^{5}$ & $t^{4}$ & $t^{3}$ & $t^{2}$ & $t$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$t$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$t(t-1)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-1$ & $0$ \\
+$t(t-1)(t-2)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-3$ & $2$ & $0$ \\
+$t(t-1)(t-2)(t-3)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-6$ & $11$ & $-6$ & $0$ \\
+$t(t-1)\cdots(t-4)$ & $0$ & $0$ & $0$ & $1$ & $-10$ & $35$ & $-50$ & $24$ & $0$ \\
+$t(t-1)\cdots(t-5)$ & $0$ & $0$ & $1$ & $-15$ & $85$ & $-225$ & $274$ & $-120$ & $0$ \\
+$t(t-1)\cdots(t-6)$ & $0$ & $1$ & $-21$ & $175$ & $-735$ & $1624$ & $-1764$ & $720$ & $0$ \\
+$t(t-1)\cdots(t-7)$ & $1$ & $-28$ & $322$ & $-1960$ & $6769$ & $-13132$ & $13068$ & $-5040$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_8(t) &= 3.720238\cdot10^{-11}\,t^{8} - 1.200397\cdot10^{-9}\,t^{7} + 1.65625\cdot10^{-8}\,t^{6} - 2.436111\cdot10^{-7}\,t^{5} \\
+&\quad + 7.372396\cdot10^{-7}\,t^{4} + 0.000249t^{3} - 0.000311t^{2} - 0.04987t + 3.162471
+\end{align*}
+
+Tại $\bar x=3.52$, ta có $\bar t=\dfrac{3.52-3.1}{0.1}=4.2$. Tính $P_8(\bar t)$ và $P_8'(\bar t)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(3.52)\approx P_8(\bar t)=2.965931,\qquad \frac{dP_8}{dt}\bigg|_{t=\bar t}=-0.039392. \]
+Đạo hàm theo biến gốc $x$:
+\[ f'(3.52)\approx\frac{1}{h}\,\frac{dP_8}{dt}\bigg|_{t=\bar t}=\frac{-0.039392}{0.1}=-0.393918. \]
+
+%===================================================================== cau 12
+\section{Câu 12. Đa thức nội suy Gauss I}
+
+\pp{Phương pháp.} 9 mốc cách đều, $\bar t=0.8>0$ nên dùng Gauss I, mốc trung tâm $x_0=9.6$ ($i=-4..4$), $h=0.1$. Đặt biến chuẩn hoá $t=\dfrac{x-x_0}{h}=\dfrac{x-9.6}{0.1}$. Công thức nội suy Gauss I bậc $8$ có dạng:
+\begin{align*}
+P_{8}(t) &= y_{0} +\Delta y_{0}\,t +\dfrac{\Delta^{2}y_{-1}}{2!}t(t-1) +\dfrac{\Delta^{3}y_{-1}}{3!}(t+1)t(t-1) \\
+&\quad +\dfrac{\Delta^{4}y_{-2}}{4!}(t+1)t(t-1)(t-2) +\cdots +\dfrac{\Delta^{8}y_{-4}}{8!}(t+3)(t+2)\cdots(t-4)
+\end{align*}
+
+\subsection{a) Lập đa thức Gauss I}
+\pp{Bảng sai phân} (hàng $i$ chứa $y_i,\Delta y_i,\Delta^2y_i,\dots$; ô khung: $\Delta^ky_{-\lfloor k/2\rfloor}$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,8;\ i=-4,\dots,4-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta y_i$ & $\Delta^{2}y_i$ & $\Delta^{3}y_i$ & $\Delta^{4}y_i$ & $\Delta^{5}y_i$ & $\Delta^{6}y_i$ & $\Delta^{7}y_i$ & $\Delta^{8}y_i$ \\
+\midrule
+$-4$ & $9.2$ & $9.4341319$ & $-0.0033555$ & $-0.0013067$ & $0.0010457$ & $0.0000028$ & $-0.0000108$ & $0.0000004$ & $0.0000000$ & \ob{-0.0000002} \\
+$-3$ & $9.3$ & $9.4307764$ & $-0.0046622$ & $-0.0002610$ & $0.0010485$ & $-0.0000080$ & $-0.0000104$ & \ob{0.0000004} & \ob{-0.0000002} &  \\
+$-2$ & $9.4$ & $9.4261142$ & $-0.0049232$ & $0.0007875$ & $0.0010405$ & \ob{-0.0000184} & \ob{-0.0000100} & $0.0000002$ &  &  \\
+$-1$ & $9.5$ & $9.4211910$ & $-0.0041357$ & \ob{0.0018280} & \ob{0.0010221} & $-0.0000284$ & $-0.0000098$ &  &  &  \\
+$0$ & $9.6$ & \ob{9.4170553} & \ob{-0.0023077} & $0.0028501$ & $0.0009937$ & $-0.0000382$ &  &  &  &  \\
+$1$ & $9.7$ & $9.4147476$ & $0.0005424$ & $0.0038438$ & $0.0009555$ &  &  &  &  &  \\
+$2$ & $9.8$ & $9.4152900$ & $0.0043862$ & $0.0047993$ &  &  &  &  &  &  \\
+$3$ & $9.9$ & $9.4196762$ & $0.0091855$ &  &  &  &  &  &  &  \\
+$4$ & $10$ & $9.4288617$ &  &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{8}(t) &= 9.4170553 -0.0023077t +\dfrac{0.0018280}{2!}t(t-1) \\
+&\quad +\dfrac{0.0010221}{3!}(t+1)t(t-1) +\dfrac{-0.0000184}{4!}(t+1)t(t-1)(t-2) +\cdots \\
+ &= 9.417055 -0.002308t +0.000914t(t-1) +0.00017(t+1)t(t-1) \\
+&\quad -7.666667\cdot10^{-7}\,(t+1)t(t-1)(t-2) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\begin{align*}
+c &= \bigl(9.417055;\  -0.002308;\  0.000914;\  0.00017;\  -7.666667\cdot10^{-7};\  \\
+&\quad -8.333333\cdot10^{-8};\  5.555556\cdot10^{-10};\  -3.968254\cdot10^{-11};\  -4.960317\cdot10^{-12}\bigr)
+\end{align*}
+Khai triển các tích cơ sở theo luỹ thừa của $t$ ta có bảng nhân (hàng $k$: $\omega_k(t)=\omega_{k-1}(t)\cdot(t-z_{k-1})$, $z=0,1,-1,2,-2,3,-3,4$; $A_{0,0}=1$, $A_{k,l}=A_{k-1,l-1}-z_{k-1}\,A_{k-1,l}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & $t^{8}$ & $t^{7}$ & $t^{6}$ & $t^{5}$ & $t^{4}$ & $t^{3}$ & $t^{2}$ & $t$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$t$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$t(t-1)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-1$ & $0$ \\
+$(t+1)t(t-1)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-1$ & $0$ \\
+$(t+1)t(t-1)(t-2)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $-2$ & $-1$ & $2$ & $0$ \\
+$(t+2)(t+1)\cdots(t-2)$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-5$ & $0$ & $4$ & $0$ \\
+$(t+2)(t+1)\cdots(t-3)$ & $0$ & $0$ & $1$ & $-3$ & $-5$ & $15$ & $4$ & $-12$ & $0$ \\
+$(t+3)(t+2)\cdots(t-3)$ & $0$ & $1$ & $0$ & $-14$ & $0$ & $49$ & $0$ & $-36$ & $0$ \\
+$(t+3)(t+2)\cdots(t-4)$ & $1$ & $-4$ & $-14$ & $56$ & $49$ & $-196$ & $-36$ & $144$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_{8}(t) &= -4.960317\cdot10^{-12}\,t^{8} - 1.984127\cdot10^{-11}\,t^{7} + 6.25\cdot10^{-10}\,t^{6} - 8.472222\cdot10^{-8}\,t^{5} \\
+&\quad - 7.696875\cdot10^{-7}\,t^{4} + 0.000172t^{3} + 0.000915t^{2} - 0.003394t + 9.417055
+\end{align*}
+
+\subsection{b) Tính gần đúng $f(9.68)$}
+Tại $\bar x=9.68$, ta có $\bar t=\dfrac{9.68-9.6}{0.1}=0.8$. Tính $P_8(\bar t)$ bằng sơ đồ Horner chia (Câu 4a):
+\[ f(9.68)\approx P_8(\bar t)=9.415013. \]
+
+%===================================================================== cau 13
+\section{Câu 13. Đa thức nội suy Stirling}
+
+\pp{Phương pháp.} 9 mốc cách đều (số lẻ) nên dùng Stirling, mốc trung tâm $x_0=1.8$ ($i=-4..4$), $h=0.1$. Đặt biến chuẩn hoá $t=\dfrac{x-x_0}{h}=\dfrac{x-1.8}{0.1}$. Công thức nội suy Stirling bậc $8$ có dạng:
+\begin{align*}
+P_{8}(t) &= y_{0} +\dfrac{\Delta y_{-1} + \Delta y_{0}}{2}t +\dfrac{\Delta^{2}y_{-1}}{2!}t^2 +\dfrac{\Delta^{3}y_{-2} + \Delta^{3}y_{-1}}{2\cdot3!}t(t^2-1) \\
+&\quad +\dfrac{\Delta^{4}y_{-2}}{4!}t^2(t^2-1) +\cdots +\dfrac{\Delta^{8}y_{-4}}{8!}t^2(t^2-1)(t^2-4)(t^2-9)
+\end{align*}
+
+\subsection{a) Lập đa thức Stirling}
+\pp{Bảng sai phân} (ô khung: cặp $\Delta^{2j-1}y_{-j},\Delta^{2j-1}y_{-j+1}$ và $\Delta^{2j}y_{-j}$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,8;\ i=-4,\dots,4-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta y_i$ & $\Delta^{2}y_i$ & $\Delta^{3}y_i$ & $\Delta^{4}y_i$ & $\Delta^{5}y_i$ & $\Delta^{6}y_i$ & $\Delta^{7}y_i$ & $\Delta^{8}y_i$ \\
+\midrule
+$-4$ & $1.4$ & $2.4347052$ & $0.1126575$ & $-0.0104650$ & $-0.0000217$ & $0.0001043$ & $0.0000002$ & $-0.0000069$ & \ob{0.0000307} & \ob{-0.0001145} \\
+$-3$ & $1.5$ & $2.5473627$ & $0.1021925$ & $-0.0104867$ & $0.0000826$ & $0.0001045$ & \ob{-0.0000067} & \ob{0.0000238} & \ob{-0.0000838} &  \\
+$-2$ & $1.6$ & $2.6495552$ & $0.0917058$ & $-0.0104041$ & \ob{0.0001871} & \ob{0.0000978} & \ob{0.0000171} & $-0.0000600$ &  &  \\
+$-1$ & $1.7$ & $2.7412610$ & \ob{0.0813017} & \ob{-0.0102170} & \ob{0.0002849} & $0.0001149$ & $-0.0000429$ &  &  &  \\
+$0$ & $1.8$ & \ob{2.8225627} & \ob{0.0710847} & $-0.0099321$ & $0.0003998$ & $0.0000720$ &  &  &  &  \\
+$1$ & $1.9$ & $2.8936474$ & $0.0611526$ & $-0.0095323$ & $0.0004718$ &  &  &  &  &  \\
+$2$ & $2$ & $2.9548000$ & $0.0516203$ & $-0.0090605$ &  &  &  &  &  &  \\
+$3$ & $2.1$ & $3.0064203$ & $0.0425598$ &  &  &  &  &  &  &  \\
+$4$ & $2.2$ & $3.0489801$ &  &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{8}(t) &= 2.8225627 +\dfrac{0.0813017+0.0710847}{2}t +\dfrac{-0.0102170}{2!}t^2 \\
+&\quad +\dfrac{0.0001871+0.0002849}{2\cdot3!}t(t^2-1) +\dfrac{0.0000978}{4!}t^2(t^2-1) +\cdots \\
+ &= 2.822563 +0.076193t -0.005109t^2 +3.933333\cdot10^{-5}\,t(t^2-1) +4.075\cdot10^{-6}\,t^2(t^2-1) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\begin{align*}
+c &= \bigl(2.822563;\  0.076193;\  -0.005109;\  3.933333\cdot10^{-5};\  4.075\cdot10^{-6};\  \\
+&\quad 4.333333\cdot10^{-8};\  3.305556\cdot10^{-8};\  -5.267857\cdot10^{-9};\  -2.839782\cdot10^{-9}\bigr)
+\end{align*}
+Khai triển các tích cơ sở theo luỹ thừa của $t$ ta có bảng nhân ($\Omega_0=1$, $\Omega_1=t$, $\Omega_{2j}=t\,\Omega_{2j-1}$, $\Omega_{2j+1}=\Omega_{2j-1}\cdot(t^2-j^2)$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & $t^{8}$ & $t^{7}$ & $t^{6}$ & $t^{5}$ & $t^{4}$ & $t^{3}$ & $t^{2}$ & $t$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$t$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$t^2$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $0$ \\
+$t(t^2-1)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-1$ & $0$ \\
+$t^2(t^2-1)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-1$ & $0$ & $0$ \\
+$t(t^2-1)(t^2-4)$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-5$ & $0$ & $4$ & $0$ \\
+$t^2(t^2-1)(t^2-4)$ & $0$ & $0$ & $1$ & $0$ & $-5$ & $0$ & $4$ & $0$ & $0$ \\
+$t(t^2-1)(t^2-4)(t^2-9)$ & $0$ & $1$ & $0$ & $-14$ & $0$ & $49$ & $0$ & $-36$ & $0$ \\
+$t^2(t^2-1)(t^2-4)(t^2-9)$ & $1$ & $0$ & $-14$ & $0$ & $49$ & $0$ & $-36$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_{8}(t) &= -2.839782\cdot10^{-9}\,t^{8} - 5.267857\cdot10^{-9}\,t^{7} + 7.28125\cdot10^{-8}\,t^{6} + 1.170833\cdot10^{-7}\,t^{5} \\
+&\quad + 3.770573\cdot10^{-6}\,t^{4} + 3.885854\cdot10^{-5}\,t^{3} - 0.005112t^{2} + 0.076154t + 2.822563
+\end{align*}
+
+\subsection{b) Giá trị và đạo hàm tại $\bar x=1.63$}
+Tại $\bar x=1.63$, ta có $\bar t=\dfrac{1.63-1.8}{0.1}=-1.7$. Tính $P_8(\bar t)$ và $P_8'(\bar t)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(1.63)\approx P_8(\bar t)=2.678167,\qquad \frac{dP_8}{dt}\bigg|_{t=\bar t}=0.093798. \]
+Đạo hàm theo biến gốc $x$:
+\[ f'(1.63)\approx\frac{1}{h}\,\frac{dP_8}{dt}\bigg|_{t=\bar t}=\frac{0.093798}{0.1}=0.937977. \]
+
+%===================================================================== cau 14
+\section{Câu 14. Đa thức nội suy Bessel}
+
+\pp{Đề (đã sửa).} Câu 14b ghi $\bar x=1.63$ (ngoài bảng $[5;5.7]$); sửa thành $\bar x=5.23$.
+
+\pp{Phương pháp.} 8 mốc cách đều (số chẵn) nên dùng Bessel, hai mốc chính giữa $x_0=5.3$, $x_1=5.4$ ($i=-3..4$), $h=0.1$. Đặt $t=\dfrac{x-x_0}{h}=\dfrac{x-5.3}{0.1}$ và biến đối xứng $u=t-\dfrac12=\dfrac{x-5.35}{0.1}$. Công thức nội suy Bessel bậc $7$ theo biến $u$ có dạng:
+\begin{align*}
+P_{7}(u) &= \dfrac{y_{0} + y_{1}}{2} +\Delta y_{0}\,u +\dfrac{\Delta^{2}y_{-1} + \Delta^{2}y_{0}}{2\cdot2!}(u^2-\tfrac{1}{4}) +\dfrac{\Delta^{3}y_{-1}}{3!}u(u^2-\tfrac{1}{4}) \\
+&\quad +\dfrac{\Delta^{4}y_{-2} + \Delta^{4}y_{-1}}{2\cdot4!}(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots +\dfrac{\Delta^{7}y_{-3}}{7!}u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})
+\end{align*}
+
+\subsection{a) Lập đa thức Bessel}
+\pp{Bảng sai phân} (ô khung: cặp $\Delta^{2j}y_{-j},\Delta^{2j}y_{-j+1}$ và $\Delta^{2j+1}y_{-j}$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,7;\ i=-3,\dots,4-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta y_i$ & $\Delta^{2}y_i$ & $\Delta^{3}y_i$ & $\Delta^{4}y_i$ & $\Delta^{5}y_i$ & $\Delta^{6}y_i$ & $\Delta^{7}y_i$ \\
+\midrule
+$-3$ & $5$ & $3.9931011$ & $0.1347557$ & $0.0097133$ & $-0.0004441$ & $-0.0000935$ & $0.0000077$ & \ob{-0.0000065} & \ob{0.0000262} \\
+$-2$ & $5.1$ & $4.1278568$ & $0.1444690$ & $0.0092692$ & $-0.0005376$ & \ob{-0.0000858} & \ob{0.0000012} & \ob{0.0000197} &  \\
+$-1$ & $5.2$ & $4.2723258$ & $0.1537382$ & \ob{0.0087316} & \ob{-0.0006234} & \ob{-0.0000846} & $0.0000209$ &  &  \\
+$0$ & $5.3$ & \ob{4.4260640} & \ob{0.1624698} & \ob{0.0081082} & $-0.0007080$ & $-0.0000637$ &  &  &  \\
+$1$ & $5.4$ & \ob{4.5885338} & $0.1705780$ & $0.0074002$ & $-0.0007717$ &  &  &  &  \\
+$2$ & $5.5$ & $4.7591118$ & $0.1779782$ & $0.0066285$ &  &  &  &  &  \\
+$3$ & $5.6$ & $4.9370900$ & $0.1846067$ &  &  &  &  &  &  \\
+$4$ & $5.7$ & $5.1216967$ &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{7}(u) &= \dfrac{4.4260640+4.5885338}{2} +0.1624698u +\dfrac{0.0087316+0.0081082}{2\cdot2!}(u^2-\tfrac{1}{4}) \\
+&\quad +\dfrac{-0.0006234}{3!}u(u^2-\tfrac{1}{4}) +\dfrac{-0.0000858-0.0000846}{2\cdot4!}(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots \\
+ &= 4.507299 +0.16247u +0.00421(u^2-\tfrac{1}{4}) \\
+&\quad -0.000104u(u^2-\tfrac{1}{4}) -3.55\cdot10^{-6}\,(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\[ c = \bigl(4.507299;\  0.16247;\  0.00421;\  -0.000104;\  -3.55\cdot10^{-6};\  1\cdot10^{-8};\  9.166667\cdot10^{-9};\  5.198413\cdot10^{-9}\bigr) \]
+Khai triển các tích cơ sở theo luỹ thừa của $u$ ta có bảng nhân ($\Omega_0=1$, $\Omega_1=u$, $\Omega_{2j}=\Omega_{2j-2}\cdot\big(u^2-(j-\frac12)^2\big)$, $\Omega_{2j+1}=u\,\Omega_{2j}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & $u^{7}$ & $u^{6}$ & $u^{5}$ & $u^{4}$ & $u^{3}$ & $u^{2}$ & $u$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$u$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$(u^2-\tfrac{1}{4})$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-0.25$ \\
+$u(u^2-\tfrac{1}{4})$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-0.25$ & $0$ \\
+$(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-2.5$ & $0$ & $0.5625$ \\
+$u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})$ & $0$ & $0$ & $1$ & $0$ & $-2.5$ & $0$ & $0.5625$ & $0$ \\
+$(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})$ & $0$ & $1$ & $0$ & $-8.75$ & $0$ & $16.1875$ & $0$ & $-3.515625$ \\
+$u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})$ & $1$ & $0$ & $-8.75$ & $0$ & $16.1875$ & $0$ & $-3.515625$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_{7}(u) &= 5.198413\cdot10^{-9}\,u^{7} + 9.166667\cdot10^{-9}\,u^{6} - 3.548611\cdot10^{-8}\,u^{5} \\
+&\quad - 3.630208\cdot10^{-6}\,u^{4} - 0.000104u^{3} + 0.004219u^{2} + 0.162496u + 4.506244
+\end{align*}
+
+\subsection{b) Giá trị và đạo hàm tại $\bar x=5.23$}
+Tại $\bar x=5.23$, ta có $\bar t=\dfrac{5.23-5.3}{0.1}=-0.7\ \Longrightarrow\ \bar u=\bar t-\frac12=-1.2$. Tính $P_7(\bar u)$ và $P_7'(\bar u)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(5.23)\approx P_7(\bar u)=4.317497,\qquad \frac{dP_7}{du}\bigg|_{u=\bar u}=0.151946. \]
+Đạo hàm theo biến gốc $x$:
+\[ f'(5.23)\approx\frac{1}{h}\,\frac{dP_7}{du}\bigg|_{u=\bar u}=\frac{0.151946}{0.1}=1.519463. \]
+
+%===================================================================== cau 15
+\section{Câu 15. Thuật toán Gauss I, Gauss II, Stirling, Bessel}
+
+\subsection{a) Gauss I, Gauss II}
+\begin{thuattoan}{Gauss I / Gauss II}
+\item[Input:] vector $x$, $y$ (mốc cách đều); điểm $\bar x$; cấp đạo hàm $r$; số mốc dùng $m$; công thức (Gauss I hoặc Gauss II).
+\item[Output:] vector $b=(b_n,\dots,b_0)$ với $P(t)=\sum_lb_lt^l$, $t=\frac{x-x_0}{h}$; vector $f=(f_0,\dots,f_r)$, $f_j\approx f^{(j)}(\bar x)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì báo ``mốc không cách đều'', dừng thuật toán.\newline Nếu $m<1$ hoặc $r<0$ thì báo lỗi, dừng thuật toán.\newline Nếu $m>n+1$ thì đặt $m:=n+1$.
+\item[Bước 1:] \textbf{Trích xuất, mốc trung tâm:} Gọi thuật toán Câu 11a với $x$, $y$, $\bar x$, $k:=m$, được $X$, $Y$.\newline Đặt $n:=m-1$.\newline Nếu Gauss I thì đặt $q:=\lfloor n/2\rfloor$; nếu Gauss II thì đặt $q:=\lceil n/2\rceil$.\newline Lấy mốc thứ $q$ của $X$ (đếm từ $0$) làm $x_0$, đánh số lại $X$, $Y$ thành $x_i$, $y_i$, $i=-q,\dots,n-q$.
+\item[Bước 2:] \textbf{Bảng sai phân:} Khởi tạo ma trận $D$, hàng $i=-q,\dots,n-q$, cột $k=0,\dots,n$ ($D_{i,k}=\Delta^ky_i$).\newline Lặp $i=-q,\dots,n-q$: đặt $D_{i,0}:=y_i$.\newline Lặp lồng $k=1,\dots,n$; $i=-q,\dots,n-q-k$: tính $D_{i,k}:=D_{i+1,k-1}-D_{i,k-1}$.
+\item[Bước 3:] \textbf{Hệ số:} Lặp $k=0,\dots,n$:\thut nếu Gauss I thì tính $c_k:=D_{-\lfloor k/2\rfloor,k}/k!$ và đặt $z_k:=(-1)^{k+1}\lceil k/2\rceil$ ($z=0,1,-1,2,\dots$);\thut nếu Gauss II thì tính $c_k:=D_{-\lceil k/2\rceil,k}/k!$ và đặt $z_k:=(-1)^{k}\lceil k/2\rceil$ ($z=0,-1,1,-2,\dots$).
+\item[Bước 4:] \textbf{Bảng tích, cộng dồn:} Khởi tạo vector $e=(e_0,e_1,\dots,e_n):=(1,0,\dots,0)$, $b=(b_0,b_1,\dots,b_n):=(c_0,0,\dots,0)$, gồm $n+1$ phần tử.\newline Lặp $k=1,\dots,n$:
+  \begin{con}
+  \item[4.1:] Nhân vector $e$ với $(t-z_{k-1})$ theo thuật toán Câu 5a.
+  \item[4.2:] Lặp $l=0,\dots,k$: tính $b_l:=b_l+c_k\,e_l$.
+  \end{con}
+\item[Bước 5:] \textbf{Giá trị, đạo hàm:} Tính $\bar t:=(\bar x-x_0)/h$.\newline Gọi thuật toán Câu 4c với vector $b$, $c:=\bar t$, cấp $k:=r$, được vector $d=(d_0,\dots,d_r)$.\newline Lặp $j=0,\dots,r$: tính $f_j:=d_j/h^j$.\newline Dừng thuật toán, trả về $b$ và $f$.
+\end{thuattoan}
+
+\subsection{b) Stirling}
+\begin{thuattoan}{Stirling}
+\item[Input:] vector $x$, $y$ (mốc cách đều); điểm $\bar x$; cấp đạo hàm $r$; số mốc dùng $m$.
+\item[Output:] vector $b=(b_n,\dots,b_0)$ với $P(t)=\sum_lb_lt^l$, $t=\frac{x-x_0}{h}$; vector $f=(f_0,\dots,f_r)$, $f_j\approx f^{(j)}(\bar x)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì báo ``mốc không cách đều'', dừng thuật toán.\newline Nếu $r<0$ thì báo lỗi, dừng thuật toán.\newline Nếu $m>n+1$ thì đặt $m:=n+1$.\newline Nếu $m$ chẵn thì đặt $m:=m-1$.\newline Nếu $m<3$ thì báo lỗi (cần ít nhất 3 mốc), dừng thuật toán.
+\item[Bước 1:] \textbf{Trích xuất, mốc trung tâm:} Gọi thuật toán Câu 11a với $x$, $y$, $\bar x$, $k:=m$, được $X$, $Y$.\newline Đặt $n:=m-1$, $s:=n/2$.\newline Lấy mốc chính giữa của $X$ làm $x_0$, đánh số lại $X$, $Y$ thành $x_i$, $y_i$, $i=-s,\dots,s$.
+\item[Bước 2:] \textbf{Bảng sai phân:} Khởi tạo ma trận $D$, hàng $i=-s,\dots,s$, cột $k=0,\dots,n$ ($D_{i,k}=\Delta^ky_i$).\newline Lặp $i=-s,\dots,s$: đặt $D_{i,0}:=y_i$.\newline Lặp lồng $k=1,\dots,n$; $i=-s,\dots,s-k$: tính $D_{i,k}:=D_{i+1,k-1}-D_{i,k-1}$.
+\item[Bước 3:] \textbf{Hệ số:} Đặt $c_0:=D_{0,0}$.\newline Lặp $j=1,\dots,s$:\thut tính $c_{2j-1}:=\dfrac{D_{-j,2j-1}+D_{-j+1,2j-1}}{2\,(2j-1)!}$;\thut tính $c_{2j}:=\dfrac{D_{-j,2j}}{(2j)!}$.
+\item[Bước 4:] \textbf{Bảng nhân, cộng dồn:} Khởi tạo vector $\Omega_0:=(1)$, $\Omega_1:=(0,1)$ ($\Omega_{k,l}$ là hệ số của $t^l$ trong $\Omega_k$; $\Omega_1=t$) và $b=(b_0,b_1,\dots,b_n):=(c_0,c_1,0,\dots,0)$, gồm $n+1$ phần tử.\newline Lặp $k=2,\dots,n$:
+  \begin{con}
+  \item[4.1:] Nếu $k$ chẵn thì $\Omega_k:=t\,\Omega_{k-1}$: đặt $\Omega_{k,0}:=0$, lặp $l=1,\dots,k$: đặt $\Omega_{k,l}:=\Omega_{k-1,l-1}$.\newline Nếu $k=2j+1$ lẻ thì $\Omega_k:=\Omega_{k-2}\cdot(t^2-j^2)$: nhân vector $\Omega_{k-2}$ với $(t-j)$ rồi với $(t+j)$ theo thuật toán Câu 5a.
+  \item[4.2:] Lặp $l=0,\dots,k$: tính $b_l:=b_l+c_k\,\Omega_{k,l}$.
+  \end{con}
+\item[Bước 5:] \textbf{Giá trị, đạo hàm:} Tính $\bar t:=(\bar x-x_0)/h$.\newline Gọi thuật toán Câu 4c với vector $b$, $c:=\bar t$, cấp $k:=r$, được vector $d=(d_0,\dots,d_r)$.\newline Lặp $j=0,\dots,r$: tính $f_j:=d_j/h^j$.\newline Dừng thuật toán, trả về $b$ và $f$.
+\end{thuattoan}
+
+\subsection{c) Bessel}
+\begin{thuattoan}{Bessel}
+\item[Input:] vector $x$, $y$ (mốc cách đều); điểm $\bar x$; cấp đạo hàm $r$; số mốc dùng $m$.
+\item[Output:] vector $b=(b_n,\dots,b_0)$ với $P(u)=\sum_lb_lu^l$, $u=t-\frac12$; vector $f=(f_0,\dots,f_r)$, $f_j\approx f^{(j)}(\bar x)$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì báo ``mốc không cách đều'', dừng thuật toán.\newline Nếu $r<0$ thì báo lỗi, dừng thuật toán.\newline Nếu $m>n+1$ thì đặt $m:=n+1$.\newline Nếu $m$ lẻ thì đặt $m:=m-1$.\newline Nếu $m<2$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.
+\item[Bước 1:] \textbf{Trích xuất, mốc trung tâm:} Gọi thuật toán Câu 11a với $x$, $y$, $\bar x$, $k:=m$, được $X$, $Y$.\newline Đặt $n:=m-1$, $s:=\frac{n+1}{2}$.\newline Lấy mốc thứ $s-1$ của $X$ (đếm từ $0$) làm $x_0$ ($x_0$, $x_1$ là hai mốc chính giữa), đánh số lại $X$, $Y$ thành $x_i$, $y_i$, $i=-(s-1),\dots,s$.
+\item[Bước 2:] \textbf{Bảng sai phân:} Khởi tạo ma trận $D$, hàng $i=-(s-1),\dots,s$, cột $k=0,\dots,n$ ($D_{i,k}=\Delta^ky_i$).\newline Lặp $i=-(s-1),\dots,s$: đặt $D_{i,0}:=y_i$.\newline Lặp lồng $k=1,\dots,n$; $i=-(s-1),\dots,s-k$: tính $D_{i,k}:=D_{i+1,k-1}-D_{i,k-1}$.
+\item[Bước 3:] \textbf{Hệ số:} Lặp $j=0,\dots,s-1$:\thut tính $c_{2j}:=\dfrac{D_{-j,2j}+D_{-j+1,2j}}{2\,(2j)!}$;\thut tính $c_{2j+1}:=\dfrac{D_{-j,2j+1}}{(2j+1)!}$.
+\item[Bước 4:] \textbf{Bảng nhân, cộng dồn:} Khởi tạo vector $\Omega_0:=(1)$, $\Omega_1:=(0,1)$ ($\Omega_{k,l}$ là hệ số của $u^l$ trong $\Omega_k$; $\Omega_1=u$, $u=t-\frac12$) và $b=(b_0,b_1,\dots,b_n):=(c_0,c_1,0,\dots,0)$, gồm $n+1$ phần tử.\newline Lặp $k=2,\dots,n$:
+  \begin{con}
+  \item[4.1:] Nếu $k$ lẻ thì $\Omega_k:=u\,\Omega_{k-1}$: đặt $\Omega_{k,0}:=0$, lặp $l=1,\dots,k$: đặt $\Omega_{k,l}:=\Omega_{k-1,l-1}$.\newline Nếu $k=2j$ chẵn thì $\Omega_k:=\Omega_{k-2}\cdot\big(u^2-(j-\frac12)^2\big)$: nhân vector $\Omega_{k-2}$ với $\big(u-(j-\frac12)\big)$ rồi với $\big(u+(j-\frac12)\big)$ theo thuật toán Câu 5a.
+  \item[4.2:] Lặp $l=0,\dots,k$: tính $b_l:=b_l+c_k\,\Omega_{k,l}$.
+  \end{con}
+\item[Bước 5:] \textbf{Giá trị, đạo hàm:} Tính $\bar u:=(\bar x-x_0)/h-\frac12$.\newline Gọi thuật toán Câu 4c với vector $b$, $c:=\bar u$, cấp $k:=r$, được vector $d=(d_0,\dots,d_r)$.\newline Lặp $j=0,\dots,r$: tính $f_j:=d_j/h^j$.\newline Dừng thuật toán, trả về $b$ và $f$.
+\end{thuattoan}
+
+%===================================================================== cau 16
+\section{Câu 16. Trích xuất 9 điểm và nội suy Stirling tại $\bar x=7.83$}
+
+\subsection{a) Trích xuất}
+Dữ liệu \texttt{data Câu 11.xlsx} đã xử lý ở câu 11b ($N=141$ mốc cách đều $x_i=1+0.1\,i$ ($i=\overline{0,140}$, $x_i\in[1;\,15]$, bước lưới $h=0.1$)). Thuật toán câu 11a ($\bar x=7.83$, $k=9$): mốc gần $\bar x$ nhất là $x_{68}=7.8$ ($j=\operatorname{round}\tfrac{7.83-1}{0.1}=68$); thêm lần lượt $x_{69},x_{67},x_{70},x_{66},x_{71},x_{65},x_{72},x_{64}$ $\Rightarrow$ $4$ mốc trái, $4$ mốc phải, $L=64$, $R=72$. Chọn tâm $x_0=7.8$ (mốc chính giữa) và trích xuất $9$ mốc đối xứng ứng với chỉ số gốc $64,\dots,72$, đánh số lại $i=-4..4$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$i$ & $-4$ & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+\midrule
+$\text{chỉ số gốc}$ & $64$ & $65$ & $66$ & $67$ & $68$ & $69$ & $70$ & $71$ & $72$ \\
+$x_i$ & $7.4$ & $7.5$ & $7.6$ & $7.7$ & $7.8$ & $7.9$ & $8$ & $8.1$ & $8.2$ \\
+$y_i$ & $8.7480183$ & $8.9069653$ & $9.0518544$ & $9.182237$ & $9.2978096$ & $9.3984166$ & $9.4840519$ & $9.5548591$ & $9.6111298$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\subsection{b) Đa thức Stirling, $f(\bar x)$, $f'(\bar x)$}
+\pp{Phương pháp.} 9 mốc cách đều (số lẻ) nên dùng Stirling, mốc trung tâm $x_0=7.8$ ($i=-4..4$), $h=0.1$. Đặt biến chuẩn hoá $t=\dfrac{x-x_0}{h}=\dfrac{x-7.8}{0.1}$. Công thức nội suy Stirling bậc $8$ có dạng:
+\begin{align*}
+P_{8}(t) &= y_{0} +\dfrac{\Delta y_{-1} + \Delta y_{0}}{2}t +\dfrac{\Delta^{2}y_{-1}}{2!}t^2 +\dfrac{\Delta^{3}y_{-2} + \Delta^{3}y_{-1}}{2\cdot3!}t(t^2-1) \\
+&\quad +\dfrac{\Delta^{4}y_{-2}}{4!}t^2(t^2-1) +\cdots +\dfrac{\Delta^{8}y_{-4}}{8!}t^2(t^2-1)(t^2-4)(t^2-9)
+\end{align*}
+
+\pp{Bảng sai phân} (ô khung: cặp $\Delta^{2j-1}y_{-j},\Delta^{2j-1}y_{-j+1}$ và $\Delta^{2j}y_{-j}$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,8;\ i=-4,\dots,4-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta y_i$ & $\Delta^{2}y_i$ & $\Delta^{3}y_i$ & $\Delta^{4}y_i$ & $\Delta^{5}y_i$ & $\Delta^{6}y_i$ & $\Delta^{7}y_i$ & $\Delta^{8}y_i$ \\
+\midrule
+$-4$ & $7.4$ & $8.7480183$ & $0.1589470$ & $-0.0140579$ & $-0.0004486$ & $0.0001451$ & $0.0000028$ & $-0.0000012$ & \ob{-0.0000002} & \ob{-0.0000003} \\
+$-3$ & $7.5$ & $8.9069653$ & $0.1448891$ & $-0.0145065$ & $-0.0003035$ & $0.0001479$ & \ob{0.0000016} & \ob{-0.0000014} & \ob{-0.0000005} &  \\
+$-2$ & $7.6$ & $9.0518544$ & $0.1303826$ & $-0.0148100$ & \ob{-0.0001556} & \ob{0.0001495} & \ob{0.0000002} & $-0.0000019$ &  &  \\
+$-1$ & $7.7$ & $9.1822370$ & \ob{0.1155726} & \ob{-0.0149656} & \ob{-0.0000061} & $0.0001497$ & $-0.0000017$ &  &  &  \\
+$0$ & $7.8$ & \ob{9.2978096} & \ob{0.1006070} & $-0.0149717$ & $0.0001436$ & $0.0001480$ &  &  &  &  \\
+$1$ & $7.9$ & $9.3984166$ & $0.0856353$ & $-0.0148281$ & $0.0002916$ &  &  &  &  &  \\
+$2$ & $8$ & $9.4840519$ & $0.0708072$ & $-0.0145365$ &  &  &  &  &  &  \\
+$3$ & $8.1$ & $9.5548591$ & $0.0562707$ &  &  &  &  &  &  &  \\
+$4$ & $8.2$ & $9.6111298$ &  &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{8}(t) &= 9.2978096 +\dfrac{0.1155726+0.1006070}{2}t +\dfrac{-0.0149656}{2!}t^2 \\
+&\quad +\dfrac{-0.0001556-0.0000061}{2\cdot3!}t(t^2-1) +\dfrac{0.0001495}{4!}t^2(t^2-1) +\cdots \\
+ &= 9.29781 +0.10809t -0.007483t^2 -1.3475\cdot10^{-5}\,t(t^2-1) +6.229167\cdot10^{-6}\,t^2(t^2-1) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\begin{align*}
+c &= \bigl(9.29781;\  0.10809;\  -0.007483;\  -1.3475\cdot10^{-5};\  6.229167\cdot10^{-6};\  \\
+&\quad 7.5\cdot10^{-9};\  -1.944444\cdot10^{-9};\  -6.944444\cdot10^{-11};\  -7.440476\cdot10^{-12}\bigr)
+\end{align*}
+Khai triển các tích cơ sở theo luỹ thừa của $t$ ta có bảng nhân ($\Omega_0=1$, $\Omega_1=t$, $\Omega_{2j}=t\,\Omega_{2j-1}$, $\Omega_{2j+1}=\Omega_{2j-1}\cdot(t^2-j^2)$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & $t^{8}$ & $t^{7}$ & $t^{6}$ & $t^{5}$ & $t^{4}$ & $t^{3}$ & $t^{2}$ & $t$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$t$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$t^2$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $0$ \\
+$t(t^2-1)$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-1$ & $0$ \\
+$t^2(t^2-1)$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-1$ & $0$ & $0$ \\
+$t(t^2-1)(t^2-4)$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-5$ & $0$ & $4$ & $0$ \\
+$t^2(t^2-1)(t^2-4)$ & $0$ & $0$ & $1$ & $0$ & $-5$ & $0$ & $4$ & $0$ & $0$ \\
+$t(t^2-1)(t^2-4)(t^2-9)$ & $0$ & $1$ & $0$ & $-14$ & $0$ & $49$ & $0$ & $-36$ & $0$ \\
+$t^2(t^2-1)(t^2-4)(t^2-9)$ & $1$ & $0$ & $-14$ & $0$ & $49$ & $0$ & $-36$ & $0$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_{8}(t) &= -7.440476\cdot10^{-12}\,t^{8} - 6.944444\cdot10^{-11}\,t^{7} - 1.840278\cdot10^{-9}\,t^{6} + 8.472222\cdot10^{-9}\,t^{5} \\
+&\quad + 6.238524\cdot10^{-6}\,t^{4} - 1.35159\cdot10^{-5}\,t^{3} - 0.007489t^{2} + 0.108103t + 9.29781
+\end{align*}
+
+Tại $\bar x=7.83$, ta có $\bar t=\dfrac{7.83-7.8}{0.1}=0.3$. Tính $P_8(\bar t)$ và $P_8'(\bar t)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(7.83)\approx P_8(\bar t)=9.329566,\qquad \frac{dP_8}{dt}\bigg|_{t=\bar t}=0.103607. \]
+Đạo hàm theo biến gốc $x$:
+\[ f'(7.83)\approx\frac{1}{h}\,\frac{dP_8}{dt}\bigg|_{t=\bar t}=\frac{0.103607}{0.1}=1.036069. \]
+
+%===================================================================== cau 17
+\section{Câu 17. Trích xuất 8 điểm và nội suy Bessel tại $\bar x=7.83$}
+
+\subsection{a) Trích xuất}
+Thuật toán câu 11a ($\bar x=7.83$, $k=8$, dữ liệu câu 11b): mốc gần $\bar x$ nhất là $x_{68}=7.8$ ($j=\operatorname{round}\tfrac{7.83-1}{0.1}=68$); thêm lần lượt $x_{69},x_{67},x_{70},x_{66},x_{71},x_{65},x_{72}$ $\Rightarrow$ $3$ mốc trái, $4$ mốc phải, $L=65$, $R=72$. $\bar x=7.83$ nằm trong khoảng trung tâm $[x_{68};x_{69}]=[7.8;\,7.9]$. Chọn $x_0=7.8$, $x_1=7.9$ (hai mốc chính giữa) và trích xuất $8$ mốc ứng với chỉ số gốc $65,\dots,72$, đánh số lại $i=-3..4$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrr}
+\toprule
+$i$ & $-3$ & $-2$ & $-1$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+\midrule
+$\text{chỉ số gốc}$ & $65$ & $66$ & $67$ & $68$ & $69$ & $70$ & $71$ & $72$ \\
+$x_i$ & $7.5$ & $7.6$ & $7.7$ & $7.8$ & $7.9$ & $8$ & $8.1$ & $8.2$ \\
+$y_i$ & $8.9069653$ & $9.0518544$ & $9.182237$ & $9.2978096$ & $9.3984166$ & $9.4840519$ & $9.5548591$ & $9.6111298$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\subsection{b) Đa thức Bessel, $f(\bar x)$, $f'(\bar x)$}
+\pp{Phương pháp.} 8 mốc cách đều (số chẵn) nên dùng Bessel, hai mốc chính giữa $x_0=7.8$, $x_1=7.9$ ($i=-3..4$), $h=0.1$. Đặt $t=\dfrac{x-x_0}{h}=\dfrac{x-7.8}{0.1}$ và biến đối xứng $u=t-\dfrac12=\dfrac{x-7.85}{0.1}$. Công thức nội suy Bessel bậc $7$ theo biến $u$ có dạng:
+\begin{align*}
+P_{7}(u) &= \dfrac{y_{0} + y_{1}}{2} +\Delta y_{0}\,u +\dfrac{\Delta^{2}y_{-1} + \Delta^{2}y_{0}}{2\cdot2!}(u^2-\tfrac{1}{4}) +\dfrac{\Delta^{3}y_{-1}}{3!}u(u^2-\tfrac{1}{4}) \\
+&\quad +\dfrac{\Delta^{4}y_{-2} + \Delta^{4}y_{-1}}{2\cdot4!}(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots +\dfrac{\Delta^{7}y_{-3}}{7!}u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})
+\end{align*}
+
+\pp{Bảng sai phân} (ô khung: cặp $\Delta^{2j}y_{-j},\Delta^{2j}y_{-j+1}$ và $\Delta^{2j+1}y_{-j}$):
+\[ \Delta^0y_i=y_i,\qquad \Delta^ky_i=\Delta^{k-1}y_{i+1}-\Delta^{k-1}y_i\quad(k=1,\dots,7;\ i=-3,\dots,4-k). \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta y_i$ & $\Delta^{2}y_i$ & $\Delta^{3}y_i$ & $\Delta^{4}y_i$ & $\Delta^{5}y_i$ & $\Delta^{6}y_i$ & $\Delta^{7}y_i$ \\
+\midrule
+$-3$ & $7.5$ & $8.9069653$ & $0.1448891$ & $-0.0145065$ & $-0.0003035$ & $0.0001479$ & $0.0000016$ & \ob{-0.0000014} & \ob{-0.0000005} \\
+$-2$ & $7.6$ & $9.0518544$ & $0.1303826$ & $-0.0148100$ & $-0.0001556$ & \ob{0.0001495} & \ob{0.0000002} & \ob{-0.0000019} &  \\
+$-1$ & $7.7$ & $9.1822370$ & $0.1155726$ & \ob{-0.0149656} & \ob{-0.0000061} & \ob{0.0001497} & $-0.0000017$ &  &  \\
+$0$ & $7.8$ & \ob{9.2978096} & \ob{0.1006070} & \ob{-0.0149717} & $0.0001436$ & $0.0001480$ &  &  &  \\
+$1$ & $7.9$ & \ob{9.3984166} & $0.0856353$ & $-0.0148281$ & $0.0002916$ &  &  &  &  \\
+$2$ & $8$ & $9.4840519$ & $0.0708072$ & $-0.0145365$ &  &  &  &  &  \\
+$3$ & $8.1$ & $9.5548591$ & $0.0562707$ &  &  &  &  &  &  \\
+$4$ & $8.2$ & $9.6111298$ &  &  &  &  &  &  &  \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào công thức:
+\begin{align*}
+P_{7}(u) &= \dfrac{9.2978096+9.3984166}{2} +0.1006070u +\dfrac{-0.0149656-0.0149717}{2\cdot2!}(u^2-\tfrac{1}{4}) \\
+&\quad +\dfrac{-0.0000061}{3!}u(u^2-\tfrac{1}{4}) +\dfrac{0.0001495+0.0001497}{2\cdot4!}(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots \\
+ &= 9.348113 +0.100607u -0.007484(u^2-\tfrac{1}{4}) \\
+&\quad -1.016667\cdot10^{-6}\,u(u^2-\tfrac{1}{4}) +6.233333\cdot10^{-6}\,(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4}) +\cdots
+\end{align*}
+Vector hệ số theo thứ tự các cơ sở là
+\begin{align*}
+c &= \bigl(9.348113;\  0.100607;\  -0.007484;\  -1.016667\cdot10^{-6};\  6.233333\cdot10^{-6};\  \\
+&\quad 1.666667\cdot10^{-9};\  -2.291667\cdot10^{-9};\  -9.920635\cdot10^{-11}\bigr)
+\end{align*}
+Khai triển các tích cơ sở theo luỹ thừa của $u$ ta có bảng nhân ($\Omega_0=1$, $\Omega_1=u$, $\Omega_{2j}=\Omega_{2j-2}\cdot\big(u^2-(j-\frac12)^2\big)$, $\Omega_{2j+1}=u\,\Omega_{2j}$):
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+ & $u^{7}$ & $u^{6}$ & $u^{5}$ & $u^{4}$ & $u^{3}$ & $u^{2}$ & $u$ & $1$ \\
+\midrule
+$1$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+$u$ & $0$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ \\
+$(u^2-\tfrac{1}{4})$ & $0$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-0.25$ \\
+$u(u^2-\tfrac{1}{4})$ & $0$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-0.25$ & $0$ \\
+$(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})$ & $0$ & $0$ & $0$ & $1$ & $0$ & $-2.5$ & $0$ & $0.5625$ \\
+$u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})$ & $0$ & $0$ & $1$ & $0$ & $-2.5$ & $0$ & $0.5625$ & $0$ \\
+$(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})$ & $0$ & $1$ & $0$ & $-8.75$ & $0$ & $16.1875$ & $0$ & $-3.515625$ \\
+$u(u^2-\tfrac{1}{4})(u^2-\tfrac{9}{4})(u^2-\tfrac{25}{4})$ & $1$ & $0$ & $-8.75$ & $0$ & $16.1875$ & $0$ & $-3.515625$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Nhân từng hàng của bảng nhân với hệ số $c_k$ tương ứng rồi cộng theo cột, ta được dạng chính tắc:
+\begin{align*}
+P_{7}(u) &= -9.920635\cdot10^{-11}\,u^{7} - 2.291667\cdot10^{-9}\,u^{6} + 2.534722\cdot10^{-9}\,u^{5} \\
+&\quad + 6.253385\cdot10^{-6}\,u^{4} - 1.022439\cdot10^{-6}\,u^{3} - 0.0075u^{2} + 0.100607u + 9.349988
+\end{align*}
+
+Tại $\bar x=7.83$, ta có $\bar t=\dfrac{7.83-7.8}{0.1}=0.3\ \Longrightarrow\ \bar u=\bar t-\frac12=-0.2$. Tính $P_7(\bar u)$ và $P_7'(\bar u)$ bằng sơ đồ Horner chia lặp (Câu 4c):
+\[ f(7.83)\approx P_7(\bar u)=9.329566,\qquad \frac{dP_7}{du}\bigg|_{u=\bar u}=0.103607. \]
+Đạo hàm theo biến gốc $x$:
+\[ f'(7.83)\approx\frac{1}{h}\,\frac{dP_7}{du}\bigg|_{u=\bar u}=\frac{0.103607}{0.1}=1.036069. \]
+
+%===================================================================== cau 18
+\section{Câu 18. Thuật toán cho bài toán nội suy ngược}
+
+\subsection{a) Tất cả các khoảng cách ly của $f(x)=\bar y$}
+\begin{thuattoan}{Khoảng cách ly}
+\item[Input:] vector $x$, $y$ ($n+1$ mốc); giá trị $\bar y$.
+\item[Output:] danh sách $N$ các mốc là nghiệm; danh sách $K$ các khoảng cách ly $(x_i,x_{i+1})$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.
+\item[Bước 1:] \textbf{Khởi tạo:} Đặt $N:=\varnothing$, $K:=\varnothing$.\newline Lặp $i=0,\dots,n$: tính $g_i:=y_i-\bar y$.
+\item[Bước 2:] \textbf{Tìm khoảng cách ly:} Lặp $i=0,\dots,n$:\thut nếu $g_i=0$ thì thêm $x_i$ vào $N$;\thut nếu $i<n$ và $g_i\,g_{i+1}<0$ thì thêm $(x_i,x_{i+1})$ vào $K$.
+\item[Bước 3:] \textbf{Kết thúc:} Nếu $N$ và $K$ đều rỗng thì báo ``phương trình không có nghiệm trong $[x_0,x_n]$''.\newline Dừng thuật toán, trả về $N$ và $K$.
+\end{thuattoan}
+
+\subsection{b) Các khoảng đơn điệu}
+\begin{thuattoan}{Khoảng đơn điệu}
+\item[Input:] vector $x$, $y$ ($n+1$ mốc).
+\item[Output:] danh sách các đoạn $[x_a,x_b]$ kèm chiều tăng / giảm / hằng.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.
+\item[Bước 1:] \textbf{Dấu của $\Delta y_i$:} Lặp $i=0,\dots,n-1$: tính $s_i:=\operatorname{sign}(y_{i+1}-y_i)$.\newline Đặt $a:=0$.
+\item[Bước 2:] \textbf{Tách đoạn:} Lặp $i=1,\dots,n-1$:\thut nếu $s_i\ne s_{i-1}$ thì ghi đoạn $[x_a,x_i]$ với chiều $s_{i-1}$ và đặt $a:=i$.
+\item[Bước 3:] \textbf{Đoạn cuối:} Ghi đoạn $[x_a,x_n]$ với chiều $s_{n-1}$.\newline Dừng thuật toán, trả về danh sách các đoạn.
+\end{thuattoan}
+
+\subsection{c) Phương pháp hàm ngược}
+\begin{thuattoan}{Hàm ngược}
+\item[Input:] vector $x$, $y$; $\bar y$; khoảng cách ly $(x_k,x_{k+1})$ nằm trong đoạn đơn điệu $[x_a,x_b]$ (câu a, b); số mốc $m$.
+\item[Output:] nghiệm gần đúng $\bar x$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $m<2$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Khởi tạo:} Đặt $L:=k$, $R:=k+1$.
+\item[Bước 2:] \textbf{Chọn mốc:} Lặp $s=3,\dots,m$:\thut nếu $L=a$ và $R=b$ thì dừng lặp;\thut ngược lại nếu $L=a$ thì $R:=R+1$;\thut ngược lại nếu $R=b$ thì $L:=L-1$;\thut ngược lại nếu $|y_{L-1}-\bar y|\le|y_{R+1}-\bar y|$ thì $L:=L-1$, còn không thì $R:=R+1$.
+\item[Bước 3:] \textbf{Đổi vai trò $x$, $y$:} Đặt $u:=(y_L,\dots,y_R)$, $v:=(x_L,\dots,x_R)$ (đánh số lại $0,\dots,R-L$).\newline Nếu đoạn giảm thì đảo thứ tự $u$, $v$ để $u_0<u_1<\cdots$.
+\item[Bước 4:] \textbf{Bảng tỷ sai phân:} Khởi tạo ma trận $T$ cỡ $(R-L+1)\times(R-L+1)$ (tỷ sai phân của $v$ theo $u$).\newline Lặp $i=0,\dots,R-L$: đặt $T_{i,0}:=v_i$.\newline Lặp lồng $j=1,\dots,R-L$; $i=j,\dots,R-L$: tính $T_{i,j}:=\dfrac{T_{i,j-1}-T_{i-1,j-1}}{u_i-u_{i-j}}$.\newline Lặp $j=0,\dots,R-L$: đặt $c_j:=T_{j,j}$.
+\item[Bước 5:] \textbf{Giá trị tại $\bar y$:} Đặt $\omega:=1$, $S:=c_0$.\newline Lặp $j=1,\dots,R-L$:\thut tính $\omega:=\omega\,(\bar y-u_{j-1})$;\thut tính $S:=S+c_j\,\omega$.
+\item[Bước 6:] \textbf{Kết thúc:} Đặt $\bar x:=S$.\newline Dừng thuật toán, trả về $\bar x$ (số hạng cuối $|c_{R-L}\,\omega|$ là ước lượng sai số).
+\end{thuattoan}
+
+\subsection{d) Phương pháp lặp}
+\begin{thuattoan}{Lặp Newton tiến / lùi giải $f(x)=\bar y$}
+\item[Input:] vector $x$, $y$ ($n+1$ mốc cách đều bước $h$); $\bar y$; khoảng cách ly $(x_k,x_{k+1})$; số mốc $m$; sai số $\varepsilon$; số lần lặp tối đa $N$.
+\item[Output:] nghiệm gần đúng $\bar x$, hoặc thông báo ``Không hội tụ''.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì: cùng $y$ giữ một mốc, khác $y$ báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Đặt $h:=\dfrac{x_n-x_0}{n}$.\newline Lặp $i=0,\dots,n-1$:\thut nếu $|x_{i+1}-x_i-h|>10^{-6}h$ thì tìm đoạn đơn điệu $[x_a,x_b]$ chứa $(x_k,x_{k+1})$ theo thuật toán câu b, gọi thuật toán câu c với $x$, $y$, $\bar y$, $k$, $a$, $b$, $m$ được $\bar x$, dừng thuật toán, trả về $\bar x$.\newline Nếu $m<2$, $\varepsilon\le0$ hoặc $N<1$ thì báo lỗi, dừng thuật toán.\newline Nếu $k+m-1>n$ và $k+2-m<0$ thì đặt $m:=\max(n-k+1,\,k+2)$.
+\item[Bước 1:] \textbf{Chọn hướng và mốc gốc:}\thut nếu $k+m-1\le n$ thì lặp tiến, đặt $s:=k$;\thut trái lại lặp lùi, đặt $s:=k+1$.
+\item[Bước 2:] \textbf{Bảng sai phân:} Khởi tạo ma trận $T$ cỡ $m\times m$ (bảng sai phân của $m$ mốc, đánh số lại $0,\dots,m-1$).\newline Lặp $i=0,\dots,m-1$:\thut nếu tiến thì đặt $T_{i,0}:=y_{k+i}$;\thut nếu lùi thì đặt $T_{i,0}:=y_{k+2-m+i}$.\newline Lặp lồng $j=1,\dots,m-1$; $i=j,\dots,m-1$: tính $T_{i,j}:=T_{i,j-1}-T_{i-1,j-1}$.\newline Lặp $j=0,\dots,m-1$:\thut nếu tiến thì đặt $d_j:=T_{j,j}$ ($=\Delta^jy_k$);\thut nếu lùi thì đặt $d_j:=T_{m-1,j}$ ($=\nabla^jy_{k+1}$).
+\item[Bước 3:] \textbf{Hàm lặp:} Nếu tiến thì $\varphi(t):=\dfrac{\bar y-d_0}{d_1}-\sum_{j=2}^{m-1}\dfrac{d_j}{j!\,d_1}\,t(t-1)\cdots(t-j+1)$.\newline Nếu lùi thì $\varphi(t):=\dfrac{\bar y-d_0}{d_1}-\sum_{j=2}^{m-1}\dfrac{d_j}{j!\,d_1}\,t(t+1)\cdots(t+j-1)$.
+\item[Bước 4:] \textbf{Khởi tạo:} Đặt $t_0:=\dfrac{\bar y-d_0}{d_1}$, $l:=0$.
+\item[Bước 5:] \textbf{Lặp tìm $t$:} Tính $t_{l+1}:=\varphi(t_l)$.
+\item[Bước 6:] \textbf{Kiểm tra dừng:} Nếu $h\,|t_{l+1}-t_l|<\varepsilon$ thì:\thut nếu (tiến và $0\le t_{l+1}\le1$) hoặc (lùi và $-1\le t_{l+1}\le0$) thì đặt $\bar x:=x_s+t_{l+1}h$, dừng thuật toán, trả về $\bar x$;\thut ngược lại báo ``nghiệm lặp nằm ngoài khoảng cách ly'', dừng thuật toán.
+\item[Bước 7:] \textbf{Không hội tụ:} Nếu $l+1=N$ thì báo ``Không hội tụ'', dừng thuật toán.\newline Trái lại đặt $l:=l+1$, quay lại bước 5.
+\end{thuattoan}
+
+%===================================================================== cau 19
+\section{Câu 19. Giải phương trình $f(x)=\bar y$ từ file dữ liệu}
+
+\pp{Dữ liệu.} \texttt{data Câu 19.xlsx} (dòng đầu trống, bỏ qua). Ta có bảng dữ liệu gồm $N=141$ mốc cách đều $x_i=1+0.1\,i$ ($i=\overline{0,140}$, $x_i\in[1;\,15]$, bước lưới $h=0.1$) và các giá trị cho trước $\bar y=2.5$ (câu a), $\bar y=3.15$ (câu b).
+
+\pp{Khoảng đơn điệu} (18b): $\Delta y_i=y_{i+1}-y_i$ đổi dấu tại $i=18,25,81,87$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrr}
+\toprule
+$\text{đoạn}$ & $[1;\ 2.8]$ & $[2.8;\ 3.5]$ & $[3.5;\ 9.1]$ & $[9.1;\ 9.7]$ & $[9.7;\ 15]$ \\
+\midrule
+$\text{chỉ số}$ & $0..18$ & $18..25$ & $25..81$ & $81..87$ & $87..140$ \\
+$y_a$ & $1.8881653$ & $3.1536928$ & $3.1298225$ & $9.4369208$ & $9.4132378$ \\
+$y_b$ & $3.1536928$ & $3.1298225$ & $9.4369208$ & $9.4132378$ & $15.6864909$ \\
+$\text{chiều}$ & $\text{tăng}$ & $\text{giảm}$ & $\text{tăng}$ & $\text{giảm}$ & $\text{tăng}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Khoảng cách ly} (18a): $g_i=y_i-\bar y$ đổi dấu giữa $x_k$ và $x_{k+1}$, không có $g_i=0$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrr}
+\toprule
+$\bar y$ & $k$ & $(x_k;x_{k+1})$ & $g_k=y_k-\bar y$ & $g_{k+1}$ & $\text{nằm trong đoạn}$ \\
+\midrule
+$2.5$ & $4$ & $(1.4;\ 1.5)$ & $-0.0598201$ & $0.0529043$ & $[1;\ 2.8]\ \text{tăng}$ \\
+$3.15$ & $16$ & $(2.6;\ 2.7)$ & $-0.0057740$ & $0.0012136$ & $[1;\ 2.8]\ \text{tăng}$ \\
+$3.15$ & $19$ & $(2.9;\ 3)$ & $0.0026381$ & $-0.0009410$ & $[2.8;\ 3.5]\ \text{giảm}$ \\
+$3.15$ & $27$ & $(3.7;\ 3.8)$ & $-0.0091867$ & $0.0042291$ & $[3.5;\ 9.1]\ \text{tăng}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\subsection{a) Phương pháp hàm ngược, $\bar y=2.5$}
+\pp{Phương pháp} (18c). Trên đoạn đơn điệu chứa khoảng cách ly, $y=f(x)$ có hàm ngược $x=f^{-1}(y)$. Đổi vai trò $x$, $y$: coi $u=y$ là biến, $v=x$ là hàm (mốc $u_s$ không cách đều), lập đa thức Newton tiến của $v$ theo $u$ bằng tỷ sai phân rồi thay $u=\bar y$:
+\[ \bar x\approx P(\bar y)=\sum_{j}c_j\,\omega_j(\bar y),\qquad c_j=v[u_0,\dots,u_j],\qquad \omega_0=1,\ \ \omega_j(\bar y)=\prod_{i=0}^{j-1}(\bar y-u_i); \]
+số hạng cuối $|c_j\,\omega_j(\bar y)|$ là ước lượng sai số.
+
+Nghiệm trong $(x_{4};x_{5})=(1.4;\ 1.5)\subset[1;\ 2.8]$, đoạn tăng nên có hàm ngược.
+
+\pp{Chọn 6 mốc} có $|y_j-\bar y|$ nhỏ nhất trong đoạn đơn điệu:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrr}
+\toprule
+$\text{lần}$ & $j$ & $x_j$ & $y_j$ & $|y_j-\bar y|$ \\
+\midrule
+$1$ & $5$ & $1.5$ & $2.5529043$ & $0.052904$ \\
+$2$ & $4$ & $1.4$ & $2.4401799$ & $0.05982$ \\
+$3$ & $6$ & $1.6$ & $2.6551084$ & $0.155108$ \\
+$4$ & $3$ & $1.3$ & $2.3170624$ & $0.182938$ \\
+$5$ & $7$ & $1.7$ & $2.7467702$ & $0.24677$ \\
+$6$ & $2$ & $1.2$ & $2.1837828$ & $0.316217$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Bảng tỷ sai phân của $x$ theo $y$} ($u=y$, $v=x$; đường chéo khung $=c_j$):
+\[ v[u_{s-k},\dots,u_s]=\frac{v[u_{s-k+1},\dots,u_s]-v[u_{s-k},\dots,u_{s-1}]}{u_s-u_{s-k}}. \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$s$ & $u_s=y$ & $v_s=x$ & $\text{TSP1}$ & $\text{TSP2}$ & $\text{TSP3}$ & $\text{TSP4}$ & $\text{TSP5}$ \\
+\midrule
+$0$ & $2.1837828$ & \ob{1.2} &  &  &  &  &  \\
+$1$ & $2.3170624$ & $1.3$ & \ob{0.750302} &  &  &  &  \\
+$2$ & $2.4401799$ & $1.4$ & $0.812232$ & \ob{0.241539} &  &  &  \\
+$3$ & $2.5529043$ & $1.5$ & $0.887119$ & $0.317531$ & \ob{0.205874} &  &  \\
+$4$ & $2.6551084$ & $1.6$ & $0.978434$ & $0.424862$ & $0.317503$ & \ob{0.236842} &  \\
+$5$ & $2.7467702$ & $1.7$ & $1.090967$ & $0.580467$ & $0.507533$ & $0.442229$ & \ob{0.364817} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Giá trị tại $\bar y$:} $\bar x=\sum_jc_j\,\omega_j(\bar y)$, $\omega_0=1$, $\omega_j=\omega_{j-1}\cdot(\bar y-u_{j-1})$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrr}
+\toprule
+$j$ & $c_j$ & $\omega_j(\bar y)$ & $c_j\,\omega_j(\bar y)$ & $\text{tổng}$ \\
+\midrule
+$0$ & $1.2$ & $1$ & $1.2$ & $1.2$ \\
+$1$ & $0.750302$ & $0.316217$ & $0.237259$ & $1.437259$ \\
+$2$ & $0.241539$ & $0.057848$ & $0.013973$ & $1.451231$ \\
+$3$ & $0.205874$ & $0.00346$ & $0.000712$ & $1.451943$ \\
+$4$ & $0.236842$ & $-0.000183$ & $-4.33596\cdot10^{-5}$ & $1.4519$ \\
+$5$ & $0.364817$ & $2.839631\cdot10^{-5}$ & $1.035945\cdot10^{-5}$ & $1.45191$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Tổng hợp.}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ccccc}
+\toprule
+$\text{Nghiệm}$ & $\text{Khoảng cách ly}$ & $\text{Mốc sử dụng}$ & $\text{Phương pháp áp dụng}$ & $\text{Kết quả}$ \\
+\midrule
+$\bar x$ & $(1.4;\ 1.5)$ & $[1.2;\ 1.7]$ & $\text{hàm ngược (tỷ sai phân } x\text{ theo } y)$ & $1.45191$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+$f(x)=2.5$ có đúng một nghiệm trong $[1;15]$: $\bar x\approx1.45191$ (số hạng cuối $1.035945\cdot10^{-5}$ — ước lượng sai số).
+\end{ketluan}
+
+\subsection{b) Phương pháp lặp, $\bar y=3.15$}
+\pp{Phương pháp} (18d; mỗi khoảng $(x_k;x_{k+1})$ đủ 6 mốc $x_k,\dots,x_{k+5}$ bên phải nên lặp Newton tiến, $t=\frac{x-x_k}{h}$, $\varepsilon=10^{-6}$). Trên mốc cách đều, thay $f$ bằng đa thức nội suy Newton tiến 6 mốc theo $t$; phương trình $P=\bar y$ viết lại thành $t=\varphi(t)$ rồi lặp đơn, nghiệm hợp lệ khi $t^*\in[0;1]$:
+\begin{gather*}
+\Delta^0y_i=y_i,\qquad \Delta^jy_i=\Delta^{j-1}y_{i+1}-\Delta^{j-1}y_i\quad\text{(bảng sai phân, ô khung }\Delta^jy_k\text{)};\\
+\bar y=y_k+\Delta y_k\,t+\frac{\Delta^2y_k}{2!}t(t-1)+\dots+\frac{\Delta^5y_k}{5!}t(t-1)\cdots(t-4)\\
+\Longrightarrow\ t=\varphi(t)=\frac{\bar y-y_k}{\Delta y_k}-\frac{\Delta^2y_k}{2!\,\Delta y_k}t(t-1)-\dots-\frac{\Delta^5y_k}{5!\,\Delta y_k}t(t-1)\cdots(t-4),\\
+t_0=\frac{\bar y-y_k}{\Delta y_k},\qquad t_{l+1}=\varphi(t_l),\qquad\text{dừng khi } h\,|t_{l+1}-t_l|<\varepsilon,\qquad \bar x=x_k+t_{l+1}h.
+\end{gather*}
+
+\paragraph{Nghiệm 1: $(x_{16};x_{17})=(2.6;\ 2.7)$.} Bảng sai phân:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta $ & $\Delta^{2}$ & $\Delta^{3}$ & $\Delta^{4}$ & $\Delta^{5}$ \\
+\midrule
+$16$ & $2.6$ & \ob{3.1442260} &  &  &  &  &  \\
+$17$ & $2.7$ & $3.1512136$ & \ob{0.0069876} &  &  &  &  \\
+$18$ & $2.8$ & $3.1536928$ & $0.0024792$ & \ob{-0.0045084} &  &  &  \\
+$19$ & $2.9$ & $3.1526381$ & $-0.0010547$ & $-0.0035339$ & \ob{0.0009745} &  &  \\
+$20$ & $3$ & $3.1490590$ & $-0.0035791$ & $-0.0025244$ & $0.0010095$ & \ob{0.0000350} &  \\
+$21$ & $3.1$ & $3.1439906$ & $-0.0050684$ & $-0.0014893$ & $0.0010351$ & $0.0000256$ & \ob{-0.0000094} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào $\varphi$:
+\begin{align*}
+\varphi(t) &= 0.826321 + 0.3226t(t-1) - 0.023244t(t-1)(t-2) \\
+&\quad - 0.000209t(t-1)(t-2)(t-3) + 1.121033\cdot10^{-5}t(t-1)(t-2)(t-3)(t-4)
+\end{align*}
+$t_0=0.826321$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrr}
+\toprule
+$l$ & $t_l$ & $h|t_l-t_{l-1}|$ \\
+\midrule
+$1$ & $0.776197$ & $0.005012$ \\
+$2$ & $0.765455$ & $0.001074$ \\
+$\vdots$ & $\vdots$ & $\vdots$ \\
+$6$ & $0.76289$ & $1.402065\cdot10^{-6}$ \\
+$7$ & \ob{0.762887} & $2.641891\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Dừng sau $7$ lần, $t_{7}\in[0;1]$: $\bar x_{1}=x_{16}+t_{7}h=2.6+0.762887\cdot0.1=2.676289$.
+
+
+\paragraph{Nghiệm 2: $(x_{19};x_{20})=(2.9;\ 3)$.} Bảng sai phân:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta $ & $\Delta^{2}$ & $\Delta^{3}$ & $\Delta^{4}$ & $\Delta^{5}$ \\
+\midrule
+$19$ & $2.9$ & \ob{3.1526381} &  &  &  &  &  \\
+$20$ & $3$ & $3.1490590$ & \ob{-0.0035791} &  &  &  &  \\
+$21$ & $3.1$ & $3.1439906$ & $-0.0050684$ & \ob{-0.0014893} &  &  &  \\
+$22$ & $3.2$ & $3.1384827$ & $-0.0055079$ & $-0.0004395$ & \ob{0.0010498} &  &  \\
+$23$ & $3.3$ & $3.1335894$ & $-0.0048933$ & $0.0006146$ & $0.0010541$ & \ob{0.0000043} &  \\
+$24$ & $3.4$ & $3.1303588$ & $-0.0032306$ & $0.0016627$ & $0.0010481$ & $-0.0000060$ & \ob{-0.0000103} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào $\varphi$:
+\begin{align*}
+\varphi(t) &= 0.737085 - 0.208055t(t-1) + 0.048886t(t-1)(t-2) \\
+&\quad + 5.005914\cdot10^{-5}t(t-1)(t-2)(t-3) - 2.398182\cdot10^{-5}t(t-1)(t-2)(t-3)(t-4)
+\end{align*}
+$t_0=0.737085$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrr}
+\toprule
+$l$ & $t_l$ & $h|t_l-t_{l-1}|$ \\
+\midrule
+$1$ & $0.789297$ & $0.005221$ \\
+$2$ & $0.781472$ & $0.000782$ \\
+$\vdots$ & $\vdots$ & $\vdots$ \\
+$5$ & $0.782561$ & $3.183231\cdot10^{-6}$ \\
+$6$ & \ob{0.782556} & $5.069014\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Dừng sau $6$ lần, $t_{6}\in[0;1]$: $\bar x_{2}=x_{19}+t_{6}h=2.9+0.782556\cdot0.1=2.978256$.
+
+
+\paragraph{Nghiệm 3: $(x_{27};x_{28})=(3.7;\ 3.8)$.} Bảng sai phân:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $x_i$ & $y_i$ & $\Delta $ & $\Delta^{2}$ & $\Delta^{3}$ & $\Delta^{4}$ & $\Delta^{5}$ \\
+\midrule
+$27$ & $3.7$ & \ob{3.1408133} &  &  &  &  &  \\
+$28$ & $3.8$ & $3.1542291$ & \ob{0.0134158} &  &  &  &  \\
+$29$ & $3.9$ & $3.1740972$ & $0.0198681$ & \ob{0.0064523} &  &  &  \\
+$30$ & $4$ & $3.2012183$ & $0.0271211$ & $0.0072530$ & \ob{0.0008007} &  &  \\
+$31$ & $4.1$ & $3.2363205$ & $0.0351022$ & $0.0079811$ & $0.0007281$ & \ob{-0.0000726} &  \\
+$32$ & $4.2$ & $3.2800524$ & $0.0437319$ & $0.0086297$ & $0.0006486$ & $-0.0000795$ & \ob{-0.0000069} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Thay các ô khung vào $\varphi$:
+\begin{align*}
+\varphi(t) &= 0.684767 - 0.240474t(t-1) - 0.009947t(t-1)(t-2) \\
+&\quad + 0.000225t(t-1)(t-2)(t-3) + 4.285991\cdot10^{-6}t(t-1)(t-2)(t-3)(t-4)
+\end{align*}
+$t_0=0.684767$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrr}
+\toprule
+$l$ & $t_l$ & $h|t_l-t_{l-1}|$ \\
+\midrule
+$1$ & $0.733713$ & $0.004895$ \\
+$2$ & $0.729171$ & $0.000454$ \\
+$\vdots$ & $\vdots$ & $\vdots$ \\
+$4$ & $0.729591$ & $4.783008\cdot10^{-6}$ \\
+$5$ & \ob{0.729596} & $4.890247\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+Dừng sau $5$ lần, $t_{5}\in[0;1]$: $\bar x_{3}=x_{27}+t_{5}h=3.7+0.729596\cdot0.1=3.77296$.
+
+\pp{Tổng hợp.}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{ccccc}
+\toprule
+$\text{Nghiệm}$ & $\text{Khoảng cách ly}$ & $\text{Mốc sử dụng}$ & $\text{Phương pháp áp dụng}$ & $\text{Kết quả}$ \\
+\midrule
+$\bar x_{1}$ & $(2.6;\ 2.7)$ & $[2.6;\ 3.1]$ & $\text{lặp Newton tiến (từ } x_{16}=2.6)$ & $2.676289$ \\
+$\bar x_{2}$ & $(2.9;\ 3)$ & $[2.9;\ 3.4]$ & $\text{lặp Newton tiến (từ } x_{19}=2.9)$ & $2.978256$ \\
+$\bar x_{3}$ & $(3.7;\ 3.8)$ & $[3.7;\ 4.2]$ & $\text{lặp Newton tiến (từ } x_{27}=3.7)$ & $3.77296$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+$f(x)=3.15$ có $3$ nghiệm trong $[1;15]$: $\bar x=\left(2.676289;\ 2.978256;\ 3.77296\right)$.
+\end{ketluan}
+
+%===================================================================== cau 20
+\section{Câu 20. Hàm ghép trơn (spline)}
+
+\subsection{a) Xây dựng công thức}
+Spline cấp $p$: $S(x)=S_k(x)$ trên $[x_k,x_{k+1}]$, $S_k$ đa thức bậc $p$, $S\in C^{p-1}[x_0,x_n]$, $S(x_i)=y_i$; $h_k=x_{k+1}-x_k$; cần thêm $p-1$ điều kiện biên.
+
+\pp{Spline cấp 3.} Đặt $\sigma_k=S''(x_k)$. $S_k''$ bậc nhất nên $S_k''(x)=\dfrac{\sigma_k(x_{k+1}-x)+\sigma_{k+1}(x-x_k)}{h_k}$; tích phân hai lần:
+\[ S_k(x)=\frac{\sigma_k(x_{k+1}-x)^3+\sigma_{k+1}(x-x_k)^3}{6h_k}+\alpha_k(x-x_k)+\beta_k(x_{k+1}-x). \]
+$S_k(x_k)=y_k\Rightarrow\beta_k=\dfrac{y_k}{h_k}-\dfrac{\sigma_kh_k}{6}$; \ $S_k(x_{k+1})=y_{k+1}\Rightarrow\alpha_k=\dfrac{y_{k+1}}{h_k}-\dfrac{\sigma_{k+1}h_k}{6}$. Đặt $s_k=\dfrac{y_{k+1}-y_k}{h_k}$:
+\[ S_k'(x)=\frac{-\sigma_k(x_{k+1}-x)^2+\sigma_{k+1}(x-x_k)^2}{2h_k}+s_k-\frac{(\sigma_{k+1}-\sigma_k)h_k}{6}, \]
+\[ S_k'(x_{k+1})=s_k+\frac{h_k}{6}\sigma_k+\frac{h_k}{3}\sigma_{k+1},\qquad S_{k+1}'(x_{k+1})=s_{k+1}-\frac{h_{k+1}}{3}\sigma_{k+1}-\frac{h_{k+1}}{6}\sigma_{k+2}. \]
+Trơn cấp 1 tại $x_{k+1}$ cho $n-1$ phương trình ($k=0..n-2$):
+\[ \boxed{\frac{h_k}{6}\sigma_k+\frac{h_k+h_{k+1}}{3}\sigma_{k+1}+\frac{h_{k+1}}{6}\sigma_{k+2}=s_{k+1}-s_k} \]
+cộng 2 điều kiện biên: $S''(x_0)=A\Rightarrow\sigma_0=A$; $S'(x_0)=A\Rightarrow\frac{h_0}{3}\sigma_0+\frac{h_0}{6}\sigma_1=s_0-A$; $S''(x_n)=B\Rightarrow\sigma_n=B$; $S'(x_n)=B\Rightarrow\frac{h_{n-1}}{6}\sigma_{n-1}+\frac{h_{n-1}}{3}\sigma_n=B-s_{n-1}$. Hệ ba đường chéo, chéo trội. Khai triển được dạng chính tắc $S_k=a_kx^3+b_kx^2+c_kx+d_k$:
+\[ a_k=\frac{\sigma_{k+1}-\sigma_k}{6h_k},\ b_k=\frac{\sigma_kx_{k+1}-\sigma_{k+1}x_k}{2h_k},\ c_k=\frac{-\sigma_kx_{k+1}^2+\sigma_{k+1}x_k^2}{2h_k}+s_k-\frac{(\sigma_{k+1}-\sigma_k)h_k}{6}, \]
+\[ d_k=\frac{\sigma_kx_{k+1}^3-\sigma_{k+1}x_k^3}{6h_k}+\frac{y_kx_{k+1}-y_{k+1}x_k}{h_k}+\frac{(\sigma_{k+1}x_k-\sigma_kx_{k+1})h_k}{6}. \]
+
+\pp{Spline cấp 4.} Đặt $m_k=S'(x_k)$, $\sigma_k=S''(x_k)$, $M_k=S'''(x_k)$ ($S\in C^3$ nên các giá trị này chung cho hai mảnh kề). $S_k'''$ bậc nhất: $S_k'''(x)=M_k+\frac{M_{k+1}-M_k}{h_k}u$, $u=x-x_k$. Tích phân ba lần với giá trị ban đầu tại $x_k$ (khai triển Taylor):
+\[ S_k(x)=y_k+m_ku+\frac{\sigma_k}{2}u^2+\frac{M_k}{6}u^3+\frac{M_{k+1}-M_k}{24h_k}u^4,\qquad u=x-x_k. \]
+Liên tục của $S,S',S''$ tại $x_{k+1}$ ($S'''$ liên tục sẵn), $k=0..n-1$:
+\[ \boxed{\begin{aligned}
+&y_k+m_kh_k+\frac{\sigma_k}{2}h_k^2+\frac{3M_k+M_{k+1}}{24}h_k^3=y_{k+1},\\
+&m_k+\sigma_kh_k+\frac{2M_k+M_{k+1}}{6}h_k^2=m_{k+1},\\
+&\sigma_k+\frac{M_k+M_{k+1}}{2}h_k=\sigma_{k+1}.
+\end{aligned}} \]
+$3n$ phương trình, $3(n+1)$ ẩn $(m_k,\sigma_k,M_k)$ $\Rightarrow$ cần 3 điều kiện biên (vd $S'(x_0),S''(x_0),S'(x_n)$). Dạng chính tắc: khai triển $u=x-x_k$ bằng Horner nhân.
+
+\subsection{b) Thuật toán spline cấp $p\le4$}
+\begin{thuattoan}{Spline cấp 1}
+\item[Input:] vector $x$, $y$.
+\item[Output:] $S_k(x)=a_kx+b_k$, $k=0..n-1$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.
+\item[Bước 1:] \textbf{Hệ số:} Lặp $k=0,\dots,n-1$:\thut tính $h_k:=x_{k+1}-x_k$;\thut tính $a_k:=\dfrac{y_{k+1}-y_k}{h_k}$, $b_k:=\dfrac{y_kx_{k+1}-y_{k+1}x_k}{h_k}$.\newline Dừng thuật toán, trả về các $S_k$.
+\end{thuattoan}
+
+\begin{thuattoan}{Spline cấp 2}
+\item[Input:] vector $x$, $y$; một điều kiện biên $S'(x_0)=A$ hoặc $S'(x_n)=B$.
+\item[Output:] $S_k(x)=a_kx^2+b_kx+c_k$, $k=0..n-1$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Nếu số điều kiện biên khác $1$ hoặc có điều kiện không đặt tại $x_0$, $x_n$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Bước lưới:} Lặp $k=0,\dots,n-1$: tính $h_k:=x_{k+1}-x_k$ và $\gamma_k:=\dfrac{2(y_{k+1}-y_k)}{h_k}$.
+\item[Bước 2:] \textbf{Đạo hàm tại mốc $m_k=S'(x_k)$:} Nếu cho $S'(x_0)=A$ thì:\thut đặt $m_0:=A$;\thut lặp $k=0,\dots,n-1$: tính $m_{k+1}:=\gamma_k-m_k$.\newline Nếu cho $S'(x_n)=B$ thì:\thut đặt $m_n:=B$;\thut lặp $k=n-1,\dots,0$: tính $m_k:=\gamma_k-m_{k+1}$.
+\item[Bước 3:] \textbf{Hệ số:} Lặp $k=0,\dots,n-1$: tính
+  \[ a_k:=\frac{m_{k+1}-m_k}{2h_k},\ \ b_k:=\frac{m_kx_{k+1}-m_{k+1}x_k}{h_k},\ \ c_k:=\frac{-m_kx_{k+1}^2+m_{k+1}x_k^2}{2h_k}+y_k+\frac{m_kh_k}{2}. \]
+  Dừng thuật toán, trả về các $S_k$.
+\end{thuattoan}
+
+\begin{thuattoan}{Spline cấp 3}
+\item[Input:] vector $x$, $y$; hai điều kiện biên dạng $S'(\xi)=v$ hoặc $S''(\xi)=v$, $\xi\in\{x_0,x_n\}$.
+\item[Output:] $S_k(x)=a_kx^3+b_kx^2+c_kx+d_k$, $k=0..n-1$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Nếu số điều kiện biên khác $2$ hoặc có điều kiện không đặt tại $x_0$, $x_n$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Bước lưới:} Lặp $k=0,\dots,n-1$: tính $h_k:=x_{k+1}-x_k$ và $s_k:=\dfrac{y_{k+1}-y_k}{h_k}$.
+\item[Bước 2:] \textbf{Lập hệ:} Lập hệ $n+1$ phương trình ẩn $\sigma_0,\dots,\sigma_n$:\thut $n-1$ phương trình trơn (khung, câu a);\thut 2 phương trình biên (câu a).
+\item[Bước 3:] \textbf{Truy đuổi:} Nếu mỗi đầu có một điều kiện thì hệ có dạng ba đường chéo $\ell_i\sigma_{i-1}+d_i\sigma_i+u_i\sigma_{i+1}=r_i$, giải bằng truy đuổi:
+  \begin{con}
+  \item[3.1:] Đặt $P_0:=-u_0/d_0$, $Q_0:=r_0/d_0$.\newline Lặp $i=1,\dots,n$:\thut tính $\mu:=d_i+\ell_iP_{i-1}$; nếu $\mu=0$ thì báo hệ suy biến, dừng thuật toán;\thut tính $P_i:=-u_i/\mu$, $Q_i:=(r_i-\ell_iQ_{i-1})/\mu$.
+  \item[3.2:] Đặt $\sigma_n:=Q_n$.\newline Lặp $i=n-1,\dots,0$: tính $\sigma_i:=P_i\sigma_{i+1}+Q_i$.\newline Sang bước 5.
+  \end{con}
+\item[Bước 4:] \textbf{Khử Gauss:} Nếu hai điều kiện cùng một đầu thì giải hệ bằng khử Gauss chọn trụ; nếu trụ bằng $0$ thì báo ``điều kiện biên không xác định duy nhất spline'', dừng thuật toán.
+\item[Bước 5:] \textbf{Hệ số:} Lặp $k=0,\dots,n-1$: tính $a_k,b_k,c_k,d_k$ theo câu a.\newline Dừng thuật toán, trả về các $S_k$.
+\end{thuattoan}
+
+\begin{thuattoan}{Spline cấp 4}
+\item[Input:] vector $x$, $y$; ba điều kiện biên $S^{(r)}(\xi)=v$, $r\in\{1,2,3\}$, $\xi\in\{x_0,x_n\}$.
+\item[Output:] hệ số của $S_k(x)$ (bậc 4, từ bậc cao xuống), $k=0..n-1$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Sắp các mốc tăng theo $x$.\newline Nếu hai mốc trùng nhau thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số mốc})-1$.\newline Nếu $n<1$ thì báo lỗi (cần ít nhất 2 mốc), dừng thuật toán.\newline Nếu số điều kiện biên khác $3$ hoặc có điều kiện không đặt tại $x_0$, $x_n$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Bước lưới:} Lặp $k=0,\dots,n-1$: tính $h_k:=x_{k+1}-x_k$.
+\item[Bước 2:] \textbf{Lập hệ:} Lập hệ $3(n+1)$ phương trình ẩn $m_k,\sigma_k,M_k$ ($k=0..n$):\thut $3n$ phương trình liên tục (khung, câu a);\thut 3 phương trình biên: $S'(\xi)=v\Rightarrow m=v$, $S''(\xi)=v\Rightarrow\sigma=v$, $S'''(\xi)=v\Rightarrow M=v$ tại mốc $\xi$.
+\item[Bước 3:] \textbf{Giải hệ:} Giải hệ bằng khử Gauss chọn trụ.\newline Nếu trụ bằng $0$ thì báo ``điều kiện biên không xác định duy nhất spline'', dừng thuật toán.
+\item[Bước 4:] \textbf{Hệ số:} Lặp $k=0,\dots,n-1$:
+  \begin{con}
+  \item[4.1:] Đặt $e:=\Big(\dfrac{M_{k+1}-M_k}{24h_k},\ \dfrac{M_k}{6},\ \dfrac{\sigma_k}{2},\ m_k,\ y_k\Big)$ — hệ số của $S_k$ theo $u=x-x_k$.
+  \item[4.2:] Đặt $S_k:=(e_4)$.\newline Lặp $j=3,\dots,0$: nhân $S_k$ với $(x-x_k)$ theo thuật toán Câu 5a rồi cộng $e_j$ vào hệ số tự do.
+  \end{con}
+\item[Bước 5:] \textbf{Kết thúc:} Dừng thuật toán, trả về các $S_k$.
+\end{thuattoan}
+
+%===================================================================== cau 21
+\section{Câu 21. Spline cho bảng dữ liệu}
+
+\pp{Xử lý dữ liệu.} Bảng đề cho $x$ \textbf{không tăng dần} (cặp $(1.0472;-0.866)$ đứng sau $(1.5708;0)$), sắp lại theo $x$; $h_k=x_{k+1}-x_k$, $s_k=\frac{y_{k+1}-y_k}{h_k}$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrr}
+\toprule
+$i$ & $0$ & $1$ & $2$ & $3$ & $4$ \\
+\midrule
+$x_i$ & $0$ & $0.5236$ & $1.0472$ & $1.5708$ & $3.1416$ \\
+$y_i$ & $1$ & $0.866$ & $-0.866$ & $0$ & $-1$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrr}
+\toprule
+$k$ & $[x_k;x_{k+1}]$ & $h_k$ & $s_k=\frac{y_{k+1}-y_k}{h_k}$ \\
+\midrule
+$0$ & $[0;\ 0.5236]$ & $0.5236$ & $-0.255921$ \\
+$1$ & $[0.5236;\ 1.0472]$ & $0.5236$ & $-3.307869$ \\
+$2$ & $[1.0472;\ 1.5708]$ & $0.5236$ & $1.653934$ \\
+$3$ & $[1.5708;\ 3.1416]$ & $1.5708$ & $-0.636618$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\subsection{a) Spline cấp 2 với $S'(0)=0$}
+\pp{Phương pháp} (spline cấp 2, Câu 20b). Trên $[x_k;x_{k+1}]$, $S_k$ bậc 2 qua $(x_k,y_k)$, $(x_{k+1},y_{k+1})$ và $S'$ liên tục nên $m_k+m_{k+1}=\gamma_k$, $m_k=S'(x_k)$; điều kiện biên cho $m$ đầu tiên: $m_0=S'(0)=0$, $m_{k+1}=\gamma_k-m_k$, $\gamma_k=\dfrac{2(y_{k+1}-y_k)}{h_k}$;
+\[ a_k=\frac{m_{k+1}-m_k}{2h_k},\qquad b_k=\frac{m_kx_{k+1}-m_{k+1}x_k}{h_k},\qquad c_k=\frac{m_{k+1}x_k^2-m_kx_{k+1}^2}{2h_k}+y_k+\frac{m_kh_k}{2}. \]
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrr}
+\toprule
+$k$ & $\gamma_k=\frac{2(y_{k+1}-y_k)}{h_k}$ & $m_{k+1}=\gamma_k-m_k$ \\
+\midrule
+$0$ & $-0.511841$ & $-0.511841$ \\
+$1$ & $-6.615737$ & $-6.103896$ \\
+$2$ & $3.307869$ & $9.411765$ \\
+$3$ & $-1.273237$ & $-10.685001$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Hệ số} $S_k(x)=a_kx^2+b_kx+c_k$:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrr}
+\toprule
+$k$ & $[x_k;x_{k+1}]$ & $a_k$ & $b_k$ & $c_k$ \\
+\midrule
+$0$ & $[0;\ 0.5236]$ & $-0.488771$ & $0$ & $1$ \\
+$1$ & $[0.5236;\ 1.0472]$ & $-5.340007$ & $5.080214$ & $-0.33$ \\
+$2$ & $[1.0472;\ 1.5708]$ & $14.81633$ & $-37.135218$ & $21.774$ \\
+$3$ & $[1.5708;\ 3.1416]$ & $-6.396984$ & $29.508531$ & $-30.568$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+\begin{align*}
+S_{0}(x) &= -0.488771x^{2} + 1,\quad x\in[0;\ 0.5236] \\
+S_{1}(x) &= -5.340007x^{2} + 5.080214x - 0.33,\quad x\in[0.5236;\ 1.0472] \\
+S_{2}(x) &= 14.81633x^{2} - 37.135218x + 21.774,\quad x\in[1.0472;\ 1.5708] \\
+S_{3}(x) &= -6.396984x^{2} + 29.508531x - 30.568,\quad x\in[1.5708;\ 3.1416]
+\end{align*}
+\end{ketluan}
+
+\subsection{b) Spline cấp 3 với $S''(0)=-1$, $S''(3.1416)=1$}
+\pp{Đề.} Đề ghi ``$S''(0)=-1,\ S''(0)=1$'' (lặp mốc 0); hiểu là $S''(0)=-1$, $S''(3.1416)=1$.
+
+\pp{Phương pháp} (spline cấp 3, Câu 20a). Ẩn $\sigma_k=S''(x_k)$; trơn cấp 1 tại các mốc trong (phương trình khung, Câu 20a) và 2 điều kiện biên cho hệ ba đường chéo, giải bằng truy đuổi; có $\sigma_k$ thì tính hệ số chính tắc của từng $S_k$.
+
+\pp{Lập hệ} theo $\sigma_k=S''(x_k)$: $\ell_i\sigma_{i-1}+d_i\sigma_i+u_i\sigma_{i+1}=r_i$, $i=0,\dots,4$:
+\begin{itemize}
+\item hàng $i=1,2,3$ (trơn tại $x_i$): $\ell_i=\dfrac{h_{i-1}}{6}$, $d_i=\dfrac{h_{i-1}+h_i}{3}$, $u_i=\dfrac{h_i}{6}$, $r_i=s_i-s_{i-1}$;
+\item hàng biên: $\sigma_0=-1$ ($d_0=1$, $u_0=0$, $r_0=-1$); \ $\sigma_4=1$ ($\ell_4=0$, $d_4=1$, $r_4=1$).
+\end{itemize}
+\pp{Giải hệ bằng truy đuổi:}
+\begin{gather*}
+P_0=-\frac{u_0}{d_0},\quad Q_0=\frac{r_0}{d_0};\qquad P_i=\frac{-u_i}{d_i+\ell_iP_{i-1}},\quad Q_i=\frac{r_i-\ell_iQ_{i-1}}{d_i+\ell_iP_{i-1}}\ \ (i=1,\dots,4);\\
+\sigma_4=Q_4,\qquad \sigma_i=P_i\sigma_{i+1}+Q_i\ \ (i=3,\dots,0).
+\end{gather*}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $\ell_i$ & $d_i$ & $u_i$ & $r_i$ & $P_i$ & $Q_i$ & $\sigma_i$ \\
+\midrule
+$0$ & $0$ & $1$ & $0$ & $-1$ & $0$ & $-1$ & \ob{-1} \\
+$1$ & $0.087267$ & $0.349067$ & $0.087267$ & $-3.051948$ & $-0.25$ & $-8.493167$ & \ob{-13.252275} \\
+$2$ & $0.087267$ & $0.349067$ & $0.087267$ & $4.961803$ & $-0.266667$ & $17.426962$ & \ob{19.036434} \\
+$3$ & $0.087267$ & $0.698133$ & $0.2618$ & $-2.290553$ & $-0.387931$ & $-5.64759$ & \ob{-6.035521} \\
+$4$ & $0$ & $1$ & $0$ & $1$ & $0$ & $1$ & \ob{1} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\pp{Hệ số chính tắc} $S_k(x)=a_kx^3+b_kx^2+c_kx+d_k$ trên $[x_k;x_{k+1}]$:
+\begin{gather*}
+a_k=\frac{\sigma_{k+1}-\sigma_k}{6h_k},\qquad b_k=\frac{\sigma_kx_{k+1}-\sigma_{k+1}x_k}{2h_k},\qquad c_k=\frac{\sigma_{k+1}x_k^2-\sigma_kx_{k+1}^2}{2h_k}+s_k-\frac{(\sigma_{k+1}-\sigma_k)h_k}{6},\\
+d_k=\frac{\sigma_kx_{k+1}^3-\sigma_{k+1}x_k^3}{6h_k}+\frac{y_kx_{k+1}-y_{k+1}x_k}{h_k}+\frac{(\sigma_{k+1}x_k-\sigma_kx_{k+1})h_k}{6}.
+\end{gather*}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrr}
+\toprule
+$k$ & $[x_k;x_{k+1}]$ & $a_k$ & $b_k$ & $c_k$ & $d_k$ \\
+\midrule
+$0$ & $[0;\ 0.5236]$ & $-3.900011$ & $-0.5$ & $1.075095$ & $1$ \\
+$1$ & $[0.5236;\ 1.0472]$ & $10.277791$ & $-22.770492$ & $12.735924$ & $-1.035203$ \\
+$2$ & $[1.0472;\ 1.5708]$ & $-7.980633$ & $34.590173$ & $-47.332164$ & $19.932564$ \\
+$3$ & $[1.5708;\ 3.1416]$ & $0.74649$ & $-6.535521$ & $17.268077$ & $-13.892122$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+\begin{align*}
+S_{0}(x) &= -3.900011x^{3} - 0.5x^{2} + 1.075095x + 1,\quad x\in[0;\ 0.5236] \\
+S_{1}(x) &= 10.277791x^{3} - 22.770492x^{2} + 12.735924x - 1.035203,\quad x\in[0.5236;\ 1.0472] \\
+S_{2}(x) &= -7.980633x^{3} + 34.590173x^{2} - 47.332164x + 19.932564,\quad x\in[1.0472;\ 1.5708] \\
+S_{3}(x) &= 0.74649x^{3} - 6.535521x^{2} + 17.268077x - 13.892122,\quad x\in[1.5708;\ 3.1416]
+\end{align*}
+\end{ketluan}
+
+\subsection{c) Spline cấp 3 với $S'(0)=S'(3.1416)=0$}
+\pp{Lập hệ:} hàng $i=1,2,3$ giữ nguyên ($\ell_i$, $d_i$, $u_i$, $r_i$ ở câu b); hàng biên đổi theo $S'$:
+\begin{itemize}
+\item $S'(0)=0$: $\dfrac{h_0}{3}\sigma_0+\dfrac{h_0}{6}\sigma_1=s_0-0$ \ ($d_0=\frac{h_0}{3}$, $u_0=\frac{h_0}{6}$, $r_0=s_0$);
+\item $S'(3.1416)=0$: $\dfrac{h_3}{6}\sigma_3+\dfrac{h_3}{3}\sigma_4=0-s_3$ \ ($\ell_4=\frac{h_3}{6}$, $d_4=\frac{h_3}{3}$, $r_4=-s_3$).
+\end{itemize}
+Truy đuổi và hệ số chính tắc theo công thức ở câu b:
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrrrr}
+\toprule
+$i$ & $\ell_i$ & $d_i$ & $u_i$ & $r_i$ & $P_i$ & $Q_i$ & $\sigma_i$ \\
+\midrule
+$0$ & $0$ & $0.174533$ & $0.087267$ & $-0.255921$ & $-0.5$ & $-1.466313$ & \ob{6.170296} \\
+$1$ & $0.087267$ & $0.349067$ & $0.087267$ & $-3.051948$ & $-0.285714$ & $-9.573244$ & \ob{-15.273219} \\
+$2$ & $0.087267$ & $0.349067$ & $0.087267$ & $4.961803$ & $-0.269231$ & $17.885319$ & \ob{19.949913} \\
+$3$ & $0.087267$ & $0.698133$ & $0.2618$ & $-2.290553$ & $-0.38806$ & $-5.708754$ & \ob{-7.668492} \\
+$4$ & $0.2618$ & $0.5236$ & $0$ & $0.636618$ & $0$ & $5.050094$ & \ob{5.050094} \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{center}
+{\small
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{rrrrrr}
+\toprule
+$k$ & $[x_k;x_{k+1}]$ & $a_k$ & $b_k$ & $c_k$ & $d_k$ \\
+\midrule
+$0$ & $[0;\ 0.5236]$ & $-6.825667$ & $3.085148$ & $0$ & $1$ \\
+$1$ & $[0.5236;\ 1.0472]$ & $11.211845$ & $-25.248175$ & $14.835328$ & $-1.589259$ \\
+$2$ & $[1.0472;\ 1.5708]$ & $-8.791191$ & $37.593361$ & $-50.972328$ & $21.382$ \\
+$3$ & $[1.5708;\ 3.1416]$ & $1.349481$ & $-10.193539$ & $24.091334$ & $-17.921333$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+\begin{ketluan}
+\begin{align*}
+S_{0}(x) &= -6.825667x^{3} + 3.085148x^{2} + 1,\quad x\in[0;\ 0.5236] \\
+S_{1}(x) &= 11.211845x^{3} - 25.248175x^{2} + 14.835328x - 1.589259,\quad x\in[0.5236;\ 1.0472] \\
+S_{2}(x) &= -8.791191x^{3} + 37.593361x^{2} - 50.972328x + 21.382,\quad x\in[1.0472;\ 1.5708] \\
+S_{3}(x) &= 1.349481x^{3} - 10.193539x^{2} + 24.091334x - 17.921333,\quad x\in[1.5708;\ 3.1416]
+\end{align*}
+\end{ketluan}
+
+%===================================================================== cau 22
+\section{Câu 22. Thuật toán phương pháp bình phương tối thiểu}
+
+\subsection{a) Hàm thực nghiệm với tập cơ sở $\{\varphi_j\}_{j=1}^m$ và sai số trung bình phương}
+\begin{thuattoan}{Bình phương tối thiểu tuyến tính theo tham số}
+\item[Input:] vector $x$, $y$; cơ sở $\varphi_1,\dots,\varphi_m$.
+\item[Output:] vector hệ số $a=(a_1,\dots,a_m)$ của $g=\sum_ja_j\varphi_j$; sai số trung bình phương $\sigma$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Loại các điểm làm $\varphi_j(x_i)$ không xác định.\newline Đặt $n:=(\text{số điểm còn lại})$, đánh số lại $i=1,\dots,n$.\newline Nếu $n<m$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Ma trận cơ sở:} Khởi tạo ma trận $\Phi$ cỡ $n\times m$.\newline Lặp lồng $i=1,\dots,n$; $j=1,\dots,m$: tính $\Phi_{ij}:=\varphi_j(x_i)$.
+\item[Bước 2:] \textbf{Hệ chuẩn:} Khởi tạo ma trận $M$ cỡ $m\times m$ và vector $d$ có $m$ phần tử.\newline Lặp lồng $j=1,\dots,m$; $k=1,\dots,m$: tính $M_{jk}:=\sum_{i=1}^n\Phi_{ij}\Phi_{ik}$.\newline Lặp $j=1,\dots,m$: tính $d_j:=\sum_{i=1}^n\Phi_{ij}y_i$.
+\item[Bước 3:] \textbf{Giải hệ:} Giải hệ chuẩn $Ma=d$ bằng phân tích Cholesky $M=LL^{T}$ ($M$ đối xứng, xác định dương; $L$ tam giác dưới): giải $Lu=d$ (thế xuôi) rồi $L^{T}a=u$ (thế ngược).\newline Nếu không phân tích được ($M$ không xác định dương) thì báo ``các hàm cơ sở phụ thuộc tuyến tính trên dữ liệu'', dừng thuật toán.
+\item[Bước 4:] \textbf{Sai số:} Tính $\sigma:=\sqrt{\frac1n\sum_{i=1}^n\big(\sum_ja_j\Phi_{ij}-y_i\big)^2}$.\newline Dừng thuật toán, trả về $a$ và $\sigma$.
+\end{thuattoan}
+
+\subsection{b) Dạng $y=a\,e^{b_1\varphi_1(x)+b_2\varphi_2(x)}$ và $y=a\,x^b$}
+\begin{thuattoan}{Dạng mũ $y=a\,e^{b_1\varphi_1(x)+b_2\varphi_2(x)}$}
+\item[Input:] vector $x$, $y$; cơ sở $\varphi_1,\varphi_2$ (không phải hàm hằng).
+\item[Output:] $a$, $b_1$, $b_2$, lượng tịnh tiến $S_y$ và sai số trung bình phương $\sigma$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Loại các điểm làm $\varphi_1(x_i)$, $\varphi_2(x_i)$ không xác định.\newline Đặt $n:=(\text{số điểm còn lại})$, đánh số lại $i=1,\dots,n$.\newline Đặt $s:=1$ nếu số điểm $y_i>0$ không ít hơn số điểm $y_i<0$, ngược lại $s:=-1$ ($s$ là dấu của $a$).\newline Đặt $q:=(\text{số điểm có }s\,y_i\le0)$, $S_y:=0$.\newline Nếu $0<q\le0.1\,n$ thì loại $q$ điểm đó, đặt lại $n:=n-q$, đánh số lại $i=1,\dots,n$.\newline Nếu $q>0.1\,n$ thì đặt $S_y:=s\,\big(\lfloor\max_{s\,y_i\le0}|y_i|\rfloor+1\big)$ (mọi $s(y_i+S_y)>0$).\newline Nếu $n<3$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Đổi biến:} Lặp $i=1,\dots,n$: tính $z_i:=\ln\big(s(y_i+S_y)\big)$.
+\item[Bước 2:] \textbf{Bình phương tối thiểu:} Tìm $(c_0,c_1,c_2)$ theo câu a với dữ liệu $(x_i,z_i)$ và cơ sở $(1,\varphi_1,\varphi_2)$.
+\item[Bước 3:] \textbf{Trả biến, sai số:} Đặt $a:=s\,e^{c_0}$, $b_1:=c_1$, $b_2:=c_2$.\newline Tính $\sigma:=\sqrt{\frac1n\sum_i\big(a\,e^{b_1\varphi_1(x_i)+b_2\varphi_2(x_i)}-S_y-y_i\big)^2}$.\newline Dừng thuật toán, trả về $a$, $b_1$, $b_2$, $S_y$, $\sigma$.
+\end{thuattoan}
+
+\begin{thuattoan}{Dạng luỹ thừa $y=a\,x^b$}
+\item[Input:] vector $x$, $y$.
+\item[Output:] $a$, $b$, lượng tịnh tiến $S_x$, $S_y$ và sai số trung bình phương $\sigma$.
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $x$, $y$ khác số phần tử thì báo lỗi, dừng thuật toán.\newline Đặt $n:=(\text{số điểm})$.\newline Đặt $q_x:=(\text{số điểm có }x_i\le0)$, $S_x:=0$.\newline Nếu $0<q_x\le0.1\,n$ thì loại $q_x$ điểm đó, đặt lại $n:=n-q_x$, đánh số lại $i=1,\dots,n$.\newline Nếu $q_x>0.1\,n$ thì đặt $S_x:=\lfloor|\min x|\rfloor+1$.\newline Đặt $s:=1$ nếu số điểm $y_i>0$ không ít hơn số điểm $y_i<0$, ngược lại $s:=-1$.\newline Đặt $q:=(\text{số điểm có }s\,y_i\le0)$, $S_y:=0$.\newline Nếu $0<q\le0.1\,n$ thì loại $q$ điểm đó, đặt lại $n:=n-q$, đánh số lại $i=1,\dots,n$.\newline Nếu $q>0.1\,n$ thì đặt $S_y:=s\,\big(\lfloor\max_{s\,y_i\le0}|y_i|\rfloor+1\big)$.\newline Nếu $n<2$ thì báo lỗi, dừng thuật toán.
+\item[Bước 1:] \textbf{Đổi biến:} Lặp $i=1,\dots,n$: tính $X_i:=\ln(x_i+S_x)$ và $z_i:=\ln\big(s(y_i+S_y)\big)$.
+\item[Bước 2:] \textbf{Bình phương tối thiểu:} Tìm $(c_0,c_1)$ theo câu a với dữ liệu $(X_i,z_i)$ và cơ sở $(1,X)$.
+\item[Bước 3:] \textbf{Trả biến, sai số:} Đặt $a:=s\,e^{c_0}$, $b:=c_1$.\newline Tính $\sigma:=\sqrt{\frac1n\sum_i\big(a(x_i+S_x)^b-S_y-y_i\big)^2}$.\newline Dừng thuật toán, trả về $a$, $b$, $S_x$, $S_y$, $\sigma$.
+\end{thuattoan}
+
+%===================================================================== cau 23
+\section{Câu 23. Hàm thực nghiệm từ file dữ liệu}
+
+\pp{Dữ liệu.} \texttt{data Câu 23.xlsx} có 4 bộ dữ liệu đặt cạnh nhau (``Câu a'' … ``Câu d''), mỗi bộ 60 cặp $(x_i,y_i)$; bộ c có mốc $x=2.63$ lặp lại với hai giá trị $y$ — giữ cả hai.
+
+\subsection{a) $y=ax+\dfrac bx$}
+\pp{Phương pháp.} Hàm cần tìm tuyến tính theo các tham số $a$, $b$ với hệ hàm cơ sở $\varphi_{1}(x)=x$, $\varphi_{2}(x)=\frac{1}{x}$:
+\[ y=a\varphi_{1}(x)+b\varphi_{2}(x). \]
+Đặt hàm tổng bình phương sai lệch:
+\[ S(a,b)=\sum_{i=1}^{n}\Big(ax_i+\frac{b}{x_i}-y_i\Big)^2\to\min. \]
+Từ điều kiện cực trị $\dfrac{\partial S}{\partial a}=0$, $\dfrac{\partial S}{\partial b}=0$, ta thu được hệ phương trình $(\Phi^T\Phi)\theta=\Phi^Ty$:
+\[ \begin{bmatrix}\sum x_i^{2}&n\\n&\sum\frac{1}{x_i^{2}}\end{bmatrix}\begin{bmatrix}a\\b\end{bmatrix}=\begin{bmatrix}\sum x_iy_i\\\sum\frac{y_i}{x_i}\end{bmatrix} \]
+(lưu ý $\varphi_{1}(x_i)\varphi_{2}(x_i)=x_i\cdot\frac{1}{x_i}=1$).
+
+\pp{Tính toán.} Trên $n=60$ mốc ta có các tính toán:
+\begin{align*}
+\sum x_i^{2}&=414.464009, & \sum\frac{1}{x_i^{2}}&=15.291533, & \sum x_iy_i&=648.166038,\\
+\sum\frac{y_i}{x_i}&=73.982568.
+\end{align*}
+Thay vào hệ phương trình chuẩn:
+\[ \begin{bmatrix}414.464009&60\\60&15.291533\end{bmatrix}\begin{bmatrix}a\\b\end{bmatrix}=\begin{bmatrix}648.166038\\73.982568\end{bmatrix}. \]
+Giải hệ phương trình trên ta được:
+\[ a=1.998874,\qquad b=-3.004924. \]
+Vậy hàm thực nghiệm cần tìm là:
+\[ y=g(x)=1.998874x-\frac{3.004924}{x}. \]
+Sai số trung bình phương của hàm thực nghiệm:
+\[ \sigma=\sqrt{\frac1n\sum_{i=1}^{n}\big(y_i-g(x_i)\big)^2}=0.0029. \]
+
+\subsection{b) $y=ax^2+b\cos x+c$}
+\pp{Phương pháp.} Hàm cần tìm tuyến tính theo các tham số $a$, $b$, $c$ với hệ hàm cơ sở $\varphi_{1}(x)=x^{2}$, $\varphi_{2}(x)=\cos x$, $\varphi_{3}(x)=1$:
+\[ y=a\varphi_{1}(x)+b\varphi_{2}(x)+c\varphi_{3}(x). \]
+Đặt hàm tổng bình phương sai lệch:
+\[ S(a,b,c)=\sum_{i=1}^{n}\Big(ax_i^{2}+b\cos x_i+c-y_i\Big)^2\to\min. \]
+Từ điều kiện cực trị $\dfrac{\partial S}{\partial a}=0$, $\dfrac{\partial S}{\partial b}=0$, $\dfrac{\partial S}{\partial c}=0$, ta thu được hệ phương trình $(\Phi^T\Phi)\theta=\Phi^Ty$:
+\[ \begin{bmatrix}\sum x_i^{4}&\sum x_i^{2}\cos x_i&\sum x_i^{2}\\\sum x_i^{2}\cos x_i&\sum \cos^2x_i&\sum \cos x_i\\\sum x_i^{2}&\sum \cos x_i&n\end{bmatrix}\begin{bmatrix}a\\b\\c\end{bmatrix}=\begin{bmatrix}\sum x_i^{2}y_i\\\sum y_i\cos x_i\\\sum y_i\end{bmatrix} \]
+
+\pp{Tính toán.} Trên $n=60$ mốc ta có các tính toán:
+\begin{align*}
+\sum x_i^{4}&=4667.836041, & \sum x_i^{2}\cos x_i&=-338.04016, & \sum x_i^{2}&=448.53068,\\
+\sum \cos^2x_i&=30.404524, & \sum \cos x_i&=-32.718948, & \sum x_i^{2}y_i&=10800.473623,\\
+\sum y_i\cos x_i&=-800.163714, & \sum y_i&=1055.5006.
+\end{align*}
+Thay vào hệ phương trình chuẩn:
+\[ \begin{bmatrix}4667.836041&-338.04016&448.53068\\-338.04016&30.404524&-32.718948\\448.53068&-32.718948&60\end{bmatrix}\begin{bmatrix}a\\b\\c\end{bmatrix}=\begin{bmatrix}10800.473623\\-800.163714\\1055.5006\end{bmatrix}. \]
+Giải hệ phương trình trên ta được:
+\[ a=2.000101,\qquad b=-2.999001,\qquad c=1.004497. \]
+Vậy hàm thực nghiệm cần tìm là:
+\[ y=g(x)=2.000101x^{2}-2.999001\,\cos x+1.004497. \]
+Sai số trung bình phương của hàm thực nghiệm:
+\[ \sigma=\sqrt{\frac1n\sum_{i=1}^{n}\big(y_i-g(x_i)\big)^2}=0.002976. \]
+
+\subsection{c) $y=a\,e^{bx+cx^2}$}
+\pp{Phương pháp.} Mọi $y_i>0$ nên $a>0$, lấy logarit tự nhiên hai vế:
+\begin{align*}
+y&=a\,e^{bx+cx^{2}}\\
+\iff \ln y&=\ln a+\ln\Big(e^{bx+cx^{2}}\Big)\\
+\iff \ln y&=\ln a+bx+cx^{2}.
+\end{align*}
+Đặt $Y=\ln y$, $A=\ln a$ ($\Longrightarrow a=e^A$) và hệ hàm cơ sở $\varphi_{0}(x)=1$, $\varphi_{1}(x)=x$, $\varphi_{2}(x)=x^{2}$. Ta đưa được về dạng tuyến tính theo các tham số $(A,b,c)$:
+\[ Y=A\varphi_{0}(x)+b\varphi_{1}(x)+c\varphi_{2}(x). \]
+Đặt hàm tổng bình phương sai lệch:
+\[ S(A,b,c)=\sum_{i=1}^{n}\Big(A+bx_i+cx_i^{2}-Y_i\Big)^2\to\min. \]
+Từ điều kiện cực trị $\dfrac{\partial S}{\partial A}=0$, $\dfrac{\partial S}{\partial b}=0$, $\dfrac{\partial S}{\partial c}=0$, ta thu được hệ phương trình $(\Phi^T\Phi)\theta=\Phi^TY$:
+\[ \begin{bmatrix}n&\sum x_i&\sum x_i^{2}\\\sum x_i&\sum x_i^{2}&\sum x_i^{3}\\\sum x_i^{2}&\sum x_i^{3}&\sum x_i^{4}\end{bmatrix}\begin{bmatrix}A\\b\\c\end{bmatrix}=\begin{bmatrix}\sum Y_i\\\sum x_iY_i\\\sum x_i^{2}Y_i\end{bmatrix} \]
+
+\pp{Tính toán.} Trên $n=60$ mốc ta có các tính toán:
+\begin{align*}
+\sum x_i&=147.209, & \sum x_i^{2}&=407.283913, & \sum x_i^{3}&=1231.34149,\\
+\sum x_i^{4}&=3968.412286, & \sum Y_i&=-182.496393, & \sum x_iY_i&=-567.617587,\\
+\sum x_i^{2}Y_i&=-1811.272985.
+\end{align*}
+Thay vào hệ phương trình chuẩn:
+\[ \begin{bmatrix}60&147.209&407.283913\\147.209&407.283913&1231.34149\\407.283913&1231.34149&3968.412286\end{bmatrix}\begin{bmatrix}A\\b\\c\end{bmatrix}=\begin{bmatrix}-182.496393\\-567.617587\\-1811.272985\end{bmatrix}. \]
+Giải hệ phương trình trên ta được:
+\[ A=8.146737\ \Longrightarrow\ a=e^A=3452.095718,\qquad b=-6.953435,\qquad c=0.865017. \]
+Vậy hàm thực nghiệm cần tìm là:
+\[ y=g(x)=3452.095718\,e^{-6.953435x+0.865017x^{2}}. \]
+Sai số trung bình phương của hàm thực nghiệm (tính trên $y_i$ ban đầu):
+\[ \sigma=\sqrt{\frac1n\sum_{i=1}^{n}\big(y_i-g(x_i)\big)^2}=1.117049. \]
+$\sigma$ lớn vì $22$ điểm có $|y|<0.01$ ($x\ge2.688$): ở đó sai lệch nhỏ của $y$ làm $\ln|y|$ lệch nhiều và chi phối hệ chuẩn.
+
+\subsection{d) $y=a\,x^b$}
+\pp{Phương pháp.} Mọi $x_i>0$. Mọi $y_i<0$ nên $a<0$, ta nhân hai vế với $-1$ rồi lấy logarit:
+\begin{align*}
+y&=a\,x^{b}\\
+\iff -y&=(-a)\,x^{b}\\
+\iff \ln(-y)&=\ln(-a)+\ln\big(x^{b}\big)\\
+\iff \ln(-y)&=\ln(-a)+b\ln x.
+\end{align*}
+Đặt $Y=\ln(-y)$, $A=\ln(-a)$ ($\Longrightarrow a=-e^A$) và hệ hàm cơ sở $\varphi_{0}(x)=1$, $\varphi_{1}(x)=\ln x$. Ta đưa được về dạng tuyến tính theo các tham số $(A,b)$:
+\[ Y=A\varphi_{0}(x)+b\varphi_{1}(x). \]
+Đặt hàm tổng bình phương sai lệch:
+\[ S(A,b)=\sum_{i=1}^{n}\Big(A+b\ln x_i-Y_i\Big)^2\to\min. \]
+Từ điều kiện cực trị $\dfrac{\partial S}{\partial A}=0$, $\dfrac{\partial S}{\partial b}=0$, ta thu được hệ phương trình $(\Phi^T\Phi)\theta=\Phi^TY$:
+\[ \begin{bmatrix}n&\sum \ln x_i\\\sum \ln x_i&\sum (\ln x_i)^2\end{bmatrix}\begin{bmatrix}A\\b\end{bmatrix}=\begin{bmatrix}\sum Y_i\\\sum Y_i\ln x_i\end{bmatrix} \]
+
+\pp{Tính toán.} Trên $n=60$ mốc ta có các tính toán:
+\begin{align*}
+\sum \ln x_i&=51.083722, & \sum (\ln x_i)^2&=52.316043, & \sum Y_i&=93.674093,\\
+\sum Y_i\ln x_i&=93.585132.
+\end{align*}
+Thay vào hệ phương trình chuẩn:
+\[ \begin{bmatrix}60&51.083722\\51.083722&52.316043\end{bmatrix}\begin{bmatrix}A\\b\end{bmatrix}=\begin{bmatrix}93.674093\\93.585132\end{bmatrix}. \]
+Giải hệ phương trình trên ta được:
+\[ A=0.226629\ \Longrightarrow\ a=-e^A=-1.254364,\qquad b=1.567551. \]
+Vậy hàm thực nghiệm cần tìm là:
+\[ y=g(x)=-1.254364\,x^{1.567551}. \]
+Sai số trung bình phương của hàm thực nghiệm (tính trên $y_i$ ban đầu):
+\[ \sigma=\sqrt{\frac1n\sum_{i=1}^{n}\big(y_i-g(x_i)\big)^2}=0.003595. \]
+
+\clearpage
+\phantomsection
+\noindent \textbf{Quy ước.} \texttt{:=} là gán; ``lỗi'' là báo lỗi và dừng thuật toán. Trong mỗi bài, thuật toán viết trước, câu áp dụng gọi lại bằng tên. Bảng số liệu Câu 25 ghi 2 chỉ số đầu, 1 giữa, 2 cuối; các câu khác ghi 3 chỉ số đầu và 3 chỉ số cuối; kết quả vẫn tính trên toàn bộ dữ liệu. Số tính ra làm tròn 6 chữ số thập phân (Câu 27, 28 ghi thêm theo $\varepsilon$); $\lvert v\rvert<10^{-4}$ ghi dạng $a\cdot10^k$.
+
+\phantomsection\pdfbookmark[0]{BÀI 1. ĐẠO HÀM VÀ TÍCH PHÂN SỐ (CÂU 24–30)}{bai1}
+\begin{center}{\Large\bfseries BÀI 1. ĐẠO HÀM VÀ TÍCH PHÂN SỐ (CÂU 24–30)}\end{center}
+
+\textbf{Thứ tự chữa:} 26 → 24 → 25 (đạo hàm); 29a → 27 (tích phân hàm số); 30 → 29b → 28 (tích phân bảng số liệu).
+
+%===================================================================== bai 1, 26
+\section{Câu 26. Hệ số của công thức $p+1$ điểm}
+
+\begin{thuattoan}{HeSoDaoHam$(p,m)$}
+
+\item[Input:] số nguyên $p$, chỉ số mốc $m$.
+\item[Output:] vector $A=[A_0,A_1,\dots,A_p]$ của $f'(x_{k+m})\approx\dfrac1h\sum_{i=0}^{p}A_i\,y_{k+i}$ (mốc cách đều bước $h$).
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $p<1$ hoặc $m\notin\{0,1,\dots,p\}$: lỗi.
+\item[Bước 1:] Lặp $i=0,\dots,p$:\thut nếu $i=m$: $A_i:=\displaystyle\sum_{j=0,\,j\ne m}^{p}\frac1{m-j}$;\thut ngược lại: $A_i:=\dfrac{\prod_{j=0,\,j\ne i,\,j\ne m}^{p}(m-j)}{\prod_{j=0,\,j\ne i}^{p}(i-j)}$.
+\item[Bước 2:] Trả về $A$.
+
+\end{thuattoan}
+Với $Y=[Y_0,\dots,Y_p]$, $Y_i=y_{k+i}$:
+
+\[
+\boxed{f'(x_{k+m})\approx\frac1h\,A\,Y^T}
+\]
+
+%===================================================================== bai 1, 24
+\section{Câu 24. Công thức $p+1$ điểm và sai số, $p=3;4;5$}
+
+Đặt $x=x_k+th$, nội suy Lagrange trên $x_k,\dots,x_{k+p}$:
+
+\[
+f(x)\approx\sum_{i=0}^pL_i(t)\,y_{k+i},\quad L_i(t)=\prod_{j\ne i}\frac{t-j}{i-j}
+\]
+
+\[
+\Longrightarrow\ f'(x_{k+m})\approx\frac1h\sum_{i=0}^pL_i'(m)\,y_{k+i},\qquad L_i'(m)=A_i\ \text{(Câu 26)}.
+\]
+
+Sai số, từ $f-P=\dfrac{f^{(p+1)}(\xi)}{(p+1)!}\prod_j(x-x_{k+j})$ lấy đạo hàm tại mốc $x_{k+m}$:
+
+\[
+R=f'(x_{k+m})-\frac1hAY^T=\frac{h^p}{(p+1)!}\prod_{j\ne m}(m-j)\,f^{(p+1)}(\xi)=(-1)^{p-m}\frac{m!\,(p-m)!}{(p+1)!}\,h^p f^{(p+1)}(\xi).
+\]
+
+Gọi HeSoDaoHam$(p,m)$ với $m=0,\dots,p$:
+
+\textbf{$p=3$ (4 điểm)}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$m$ & $A$ & $R$ \\
+\midrule
+0 & $\frac1{6}[-11,\ 18,\ -9,\ 2]$ & $-\frac{1}{4}\,h^3f^{(4)}(\xi)$ \\
+1 & $\frac1{6}[-2,\ -3,\ 6,\ -1]$ & $\frac{1}{12}\,h^3f^{(4)}(\xi)$ \\
+2 & $\frac1{6}[1,\ -6,\ 3,\ 2]$ & $-\frac{1}{12}\,h^3f^{(4)}(\xi)$ \\
+3 & $\frac1{6}[-2,\ 9,\ -18,\ 11]$ & $\frac{1}{4}\,h^3f^{(4)}(\xi)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{$p=4$ (5 điểm)}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$m$ & $A$ & $R$ \\
+\midrule
+0 & $\frac1{12}[-25,\ 48,\ -36,\ 16,\ -3]$ & $\frac{1}{5}\,h^4f^{(5)}(\xi)$ \\
+1 & $\frac1{12}[-3,\ -10,\ 18,\ -6,\ 1]$ & $-\frac{1}{20}\,h^4f^{(5)}(\xi)$ \\
+2 & $\frac1{12}[1,\ -8,\ 0,\ 8,\ -1]$ & $\frac{1}{30}\,h^4f^{(5)}(\xi)$ \\
+3 & $\frac1{12}[-1,\ 6,\ -18,\ 10,\ 3]$ & $-\frac{1}{20}\,h^4f^{(5)}(\xi)$ \\
+4 & $\frac1{12}[3,\ -16,\ 36,\ -48,\ 25]$ & $\frac{1}{5}\,h^4f^{(5)}(\xi)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{$p=5$ (6 điểm)}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$m$ & $A$ & $R$ \\
+\midrule
+0 & $\frac1{60}[-137,\ 300,\ -300,\ 200,\ -75,\ 12]$ & $-\frac{1}{6}\,h^5f^{(6)}(\xi)$ \\
+1 & $\frac1{60}[-12,\ -65,\ 120,\ -60,\ 20,\ -3]$ & $\frac{1}{30}\,h^5f^{(6)}(\xi)$ \\
+2 & $\frac1{60}[3,\ -30,\ -20,\ 60,\ -15,\ 2]$ & $-\frac{1}{60}\,h^5f^{(6)}(\xi)$ \\
+3 & $\frac1{60}[-2,\ 15,\ -60,\ 20,\ 30,\ -3]$ & $\frac{1}{60}\,h^5f^{(6)}(\xi)$ \\
+4 & $\frac1{60}[3,\ -20,\ 60,\ -120,\ 65,\ 12]$ & $-\frac{1}{30}\,h^5f^{(6)}(\xi)$ \\
+5 & $\frac1{60}[-12,\ 75,\ -200,\ 300,\ -300,\ 137]$ & $\frac{1}{6}\,h^5f^{(6)}(\xi)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 1, 25
+\section{Câu 25. Đạo hàm tại các mốc của bảng dữ liệu}
+
+\begin{thuattoan}{DaoHamBang$(x,y,p)$}
+
+\item[Input:] vector $x,y$ ($n+1$ mốc cách đều), số nguyên $p$.
+\item[Output:] vector $D=[D_0,\dots,D_n]$, $D_i\approx f'(x_i)$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Sắp các mốc tăng theo $x$; $h:=\dfrac{x_n-x_0}n$. Nếu $p<1$, $n<p$ hoặc có $i$ để $\lvert x_{i+1}-x_i-h\rvert>10^{-6}h$: lỗi.
+\item[Bước 1:] Lặp $m=0,\dots,p$: $A^{(m)}:=$ HeSoDaoHam$(p,m)$.
+\item[Bước 2:] Lặp $i=0,\dots,n$:\thut $k:=\min\{\max\{i-\lceil p/2\rceil,\,0\},\,n-p\}$, $m:=i-k$;\thut $Y:=[y_k,\dots,y_{k+p}]$, $D_i:=\dfrac1hA^{(m)}Y^T$.
+\item[Bước 3:] Trả về $D$.
+
+\end{thuattoan}
+\textbf{Áp dụng} (\texttt{data Câu 19.xlsx}): $n+1=141$ mốc cách đều $x_i=1+0.1\,i$, $h=0.1$. Chọn $i=0,\,1,\,70,\,139,\,140$. Các $y$ cần dùng:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+$x_i$ & $1$ & $1.1$ & $1.2$ & $1.3$ & $1.4$ & $1.5$ \\
+$y_i$ & $1.8881653$ & $2.0406735$ & $2.1837828$ & $2.3170624$ & $2.4401799$ & $2.5529043$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 67 & 68 & 69 & 70 & 71 & 72 \\
+\midrule
+$x_i$ & $7.7$ & $7.8$ & $7.9$ & $8$ & $8.1$ & $8.2$ \\
+$y_i$ & $8.7430511$ & $8.8540126$ & $8.9544427$ & $9.0443371$ & $9.1237969$ & $9.1930273$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 135 & 136 & 137 & 138 & 139 & 140 \\
+\midrule
+$x_i$ & $14.5$ & $14.6$ & $14.7$ & $14.8$ & $14.9$ & $15$ \\
+$y_i$ & $15.4868692$ & $15.5445464$ & $15.5927861$ & $15.6321054$ & $15.6631105$ & $15.6864909$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{$p=3$ (4 điểm)}
+
+\[
+\begin{aligned}
+D_{0}=f'(1)&\approx\frac1{6h}\big(-11y_{0}+18y_{1}-9y_{2}+2y_{3}\big)=1.57064&&(k=0,\ m=0)\\
+D_{1}=f'(1.1)&\approx\frac1{6h}\big(-2y_{0}-3y_{1}+6y_{2}-y_{3}\big)=1.478805&&(k=0,\ m=1)\\
+D_{70}=f'(8)&\approx\frac1{6h}\big(y_{68}-6y_{69}+3y_{70}+2y_{71}\big)=0.846603&&(k=68,\ m=2)\\
+D_{139}=f'(14.9)&\approx\frac1{6h}\big(y_{137}-6y_{138}+3y_{139}+2y_{140}\big)=0.270778&&(k=137,\ m=2)\\
+D_{140}=f'(15)&\approx\frac1{6h}\big(-2y_{137}+9y_{138}-18y_{139}+11y_{140}\big)=0.197979&&(k=137,\ m=3)
+\end{aligned}
+\]
+
+\textbf{$p=4$ (5 điểm)}
+
+\[
+\begin{aligned}
+D_{0}=f'(1)&\approx\frac1{12h}\big(-25y_{0}+48y_{1}-36y_{2}+16y_{3}-3y_{4}\big)=1.570394&&(k=0,\ m=0)\\
+D_{1}=f'(1.1)&\approx\frac1{12h}\big(-3y_{0}-10y_{1}+18y_{2}-6y_{3}+y_{4}\big)=1.478888&&(k=0,\ m=1)\\
+D_{70}=f'(8)&\approx\frac1{12h}\big(y_{68}-8y_{69}+8y_{71}-y_{72}\big)=0.846516&&(k=68,\ m=2)\\
+D_{139}=f'(14.9)&\approx\frac1{12h}\big(-y_{136}+6y_{137}-18y_{138}+10y_{139}+3y_{140}\big)=0.270709&&(k=136,\ m=3)\\
+D_{140}=f'(15)&\approx\frac1{12h}\big(3y_{136}-16y_{137}+36y_{138}-48y_{139}+25y_{140}\big)=0.198187&&(k=136,\ m=4)
+\end{aligned}
+\]
+
+\textbf{$p=5$ (6 điểm)}
+
+\[
+\begin{aligned}
+D_{0}=f'(1)&\approx\frac1{60h}\big(-137y_{0}+300y_{1}-300y_{2}+200y_{3}-75y_{4}+12y_{5}\big)=1.570401&&(k=0,\ m=0)\\
+D_{1}=f'(1.1)&\approx\frac1{60h}\big(-12y_{0}-65y_{1}+120y_{2}-60y_{3}+20y_{4}-3y_{5}\big)=1.478886&&(k=0,\ m=1)\\
+D_{70}=f'(8)&\approx\frac1{60h}\big(-2y_{67}+15y_{68}-60y_{69}+20y_{70}+30y_{71}-3y_{72}\big)=0.846515&&(k=67,\ m=3)\\
+D_{139}=f'(14.9)&\approx\frac1{60h}\big(3y_{135}-20y_{136}+60y_{137}-120y_{138}+65y_{139}+12y_{140}\big)=0.270712&&(k=135,\ m=4)\\
+D_{140}=f'(15)&\approx\frac1{60h}\big(-12y_{135}+75y_{136}-200y_{137}+300y_{138}-300y_{139}+137y_{140}\big)=0.198175&&(k=135,\ m=5)
+\end{aligned}
+\]
+
+\textbf{Kết quả}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+$i$ & $x_i$ & $y_i$ & $f'(x_i)$, $p=3$ & $p=4$ & $p=5$ \\
+\midrule
+0 & $1$ & $1.8881653$ & $1.57064$ & $1.570394$ & $1.570401$ \\
+1 & $1.1$ & $2.0406735$ & $1.478805$ & $1.478888$ & $1.478886$ \\
+70 & $8$ & $9.0443371$ & $0.846603$ & $0.846516$ & $0.846515$ \\
+139 & $14.9$ & $15.6631105$ & $0.270778$ & $0.270709$ & $0.270712$ \\
+140 & $15$ & $15.6864909$ & $0.197979$ & $0.198187$ & $0.198175$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 1, 29
+\section{Câu 29a. Tích phân của hàm số cho trước $f,a,b,\varepsilon$}
+
+Sai số với $h=\dfrac{b-a}n$, $M_r=\max_{[a,b]}\lvert f^{(r)}\rvert$: $\lvert I-I_n\rvert\le\dfrac{(b-a)M_r}{C}h^r$, trong đó $(r,C)$ là $(2,24)$ với điểm giữa, $(2,12)$ với hình thang, $(4,180)$ với Simpson.
+
+\begin{thuattoan}{CongThucGhep$(f,a,b,n,PP)$}
+
+\item[Input:] hàm $f$; đoạn $[a,b]$; số khoảng $n$; phương pháp $PP$.
+\item[Output:] giá trị gần đúng $I_n$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $a\ge b$ hoặc $n<1$: lỗi. Nếu $PP$ là Simpson và $n$ lẻ: lỗi.
+\item[Bước 1:] $h:=\dfrac{b-a}n$.
+\item[Bước 2:] Tính theo $PP$:\thut điểm giữa: $S:=0$; lặp $i=0,\dots,n-1$: $S:=S+f\big(a+(i+\frac12)h\big)$; $I_n:=hS$;\thut hình thang: $S:=\frac{f(a)+f(b)}2$; lặp $i=1,\dots,n-1$: $S:=S+f(a+ih)$; $I_n:=hS$;\thut Simpson: $S:=f(a)+f(b)$; lặp $i=1,\dots,n-1$: nếu $i$ lẻ thì $S:=S+4f(a+ih)$, ngược lại $S:=S+2f(a+ih)$; $I_n:=\frac h3S$.
+\item[Bước 3:] Trả về $I_n$.
+
+\end{thuattoan}
+\begin{thuattoan}{TichPhanHam$(f,a,b,\varepsilon,PP)$}
+
+\item[Input:] $f,a,b,\varepsilon$; phương pháp $PP$; $M_r$ (nếu biết); số lần lặp tối đa $N$.
+\item[Output:] $I$, $\Delta I$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $a\ge b$, $\varepsilon\le0$ hoặc $N<1$: lỗi.
+\item[Bước 1:] Chọn $(r,C)$: điểm giữa $(2,24)$; hình thang $(2,12)$; Simpson $(4,180)$.
+\item[Bước 2:] Nếu biết $M_r$:\thut $n:=\max\left\{1,\ \left\lceil\sqrt[r]{\dfrac{(b-a)^{r+1}M_r}{C\varepsilon}}\right\rceil\right\}$; nếu $PP$ là Simpson và $n$ lẻ thì $n:=n+1$;\thut $h:=\dfrac{b-a}n$, $I:=$ CongThucGhep$(f,a,b,n,PP)$, $\Delta I:=\dfrac{(b-a)M_r}{C}h^r$; trả về $I$, $\Delta I$.
+\item[Bước 3:] Nếu không biết $M_r$ (lưới phủ):\thut $n:=1$ (Simpson: $n:=2$), $I:=$ CongThucGhep$(f,a,b,n,PP)$;\thut lặp $l=1,\dots,N$: $J:=$ CongThucGhep$(f,a,b,2n,PP)$, $\Delta I:=\dfrac{\lvert J-I\rvert}{2^r-1}$, $n:=2n$, $I:=J$; nếu $\Delta I\le\varepsilon$ thì trả về $I$, $\Delta I$.
+\item[Bước 4:] Báo ``Không hội tụ''.
+
+\end{thuattoan}
+%===================================================================== bai 1, 27
+\section{Câu 27. Tích phân hàm số}
+
+Gọi TichPhanHam$(f,a,b,\varepsilon,PP)$ với $M_2$, $M_4$:
+
+\textbf{a)} $\displaystyle \int_0^2e^{-x^2}dx$, $\varepsilon=10^{-5}$. $f''=(4x^2-2)e^{-x^2}$, $f^{(4)}=(16x^4-48x^2+12)e^{-x^2}$, đều đạt $\max\lvert\cdot\rvert$ tại $x=0$: $M_2=2$, $M_4=12$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Phương pháp & $n$ & $h$ & 3 giá trị $f$ đầu & 3 giá trị $f$ cuối & $I_n$ & $\Delta I$ \\
+\midrule
+Điểm giữa & 259 & $0.007722$ & $(0.999985;\ 0.999866;\ 0.999627)$ & $(0.019779;\ 0.019182;\ 0.0186)$ & $0.882082$ & $9.938234\cdot10^{-6}$ \\
+Hình thang & 366 & $0.005464$ & $(1;\ 0.99997;\ 0.999881)$ & $(0.019132;\ 0.01872;\ 0.018316)$ & $0.882081$ & $9.953517\cdot10^{-6}$ \\
+Simpson & 22 & $0.090909$ & $(1;\ 0.99177;\ 0.967483)$ & $(0.03667;\ 0.026131;\ 0.018316)$ & $0.882081$ & $9.106846\cdot10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{b)} $\displaystyle \int_1^3\frac{dx}{1+x^2}$, $\varepsilon=10^{-6}$. $f''=\dfrac{2(3x^2-1)}{(1+x^2)^3}$, $f^{(4)}=\dfrac{24(5x^4-10x^2+1)}{(1+x^2)^5}$, đều đạt $\max\lvert\cdot\rvert$ tại $x=1$: $M_2=0.5$, $M_4=3$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Phương pháp & $n$ & $h$ & 3 giá trị $f$ đầu & 3 giá trị $f$ cuối & $I_n$ & $\Delta I$ \\
+\midrule
+Điểm giữa & 409 & $0.00489$ & $(0.498779;\ 0.496346;\ 0.493925)$ & $(0.100737;\ 0.100442;\ 0.100147)$ & $0.46364717$ & $9.963275\cdot10^{-7}$ \\
+Hình thang & 578 & $0.00346$ & $(0.5;\ 0.498273;\ 0.496552)$ & $(0.100416;\ 0.100208;\ 0.1)$ & $0.46364805$ & $9.977531\cdot10^{-7}$ \\
+Simpson & 28 & $0.071429$ & $(0.5;\ 0.465558;\ 0.433628)$ & $(0.109131;\ 0.104422;\ 0.1)$ & $0.46364760$ & $8.67694\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{c)} $\displaystyle \int_2^5\frac{dx}{\ln(\ln(2x))}$, $\varepsilon=10^{-7}$. $v=\ln(\ln 2x)$: $f''=\dfrac{2v'^2}{v^3}-\dfrac{v''}{v^2}$, $f^{(4)}=\dfrac{24v'^4}{v^5}-\dfrac{36v'^2v''}{v^4}+\dfrac{6v''^2+8v'v'''}{v^3}-\dfrac{v^{(4)}}{v^2}$, đều đạt $\max\lvert\cdot\rvert$ tại $x=2$: $M_2=10.375333$, $M_4=301.875463$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Phương pháp & $n$ & $h$ & 3 giá trị $f$ đầu & 3 giá trị $f$ cuối & $I_n$ & $\Delta I$ \\
+\midrule
+Điểm giữa & 10804 & $0.000278$ & $(3.061059;\ 3.060121;\ 3.059184)$ & $(1.199081;\ 1.199046;\ 1.199011)$ & $4.977902146$ & $9.999664\cdot10^{-8}$ \\
+Hình thang & 15279 & $0.000196$ & $(3.061528;\ 3.060865;\ 3.060201)$ & $(1.199043;\ 1.199019;\ 1.198994)$ & $4.977902167$ & $9.999878\cdot10^{-8}$ \\
+Simpson & 254 & $0.011811$ & $(3.061528;\ 3.022311;\ 2.984464)$ & $(1.201961;\ 1.200473;\ 1.198994)$ & $4.977902162$ & $9.790992\cdot10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{d)} $\displaystyle \int_1^3\frac{dx}{\sqrt{x^2+3x+1}}$, $\varepsilon=0.5\cdot10^{-5}$. $Q=x^2+3x+1$: $f''=2Q^{-3/2}+\frac{15}4Q^{-5/2}$, $f^{(4)}=24Q^{-5/2}+150Q^{-7/2}+\frac{2625}{16}Q^{-9/2}$, giảm trên $[1,3]$ nên $\max$ tại $x=1$ ($Q=5$): $M_2=0.245967$, $M_4=1.083375$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Phương pháp & $n$ & $h$ & 3 giá trị $f$ đầu & 3 giá trị $f$ cuối & $I_n$ & $\Delta I$ \\
+\midrule
+Điểm giữa & 129 & $0.015504$ & $(0.445488;\ 0.442079;\ 0.438727)$ & $(0.231542;\ 0.230687;\ 0.229838)$ & $0.6262135$ & $4.926937\cdot10^{-6}$ \\
+Hình thang & 182 & $0.010989$ & $(0.447214;\ 0.444771;\ 0.442358)$ & $(0.230616;\ 0.230014;\ 0.229416)$ & $0.6262169$ & $4.950438\cdot10^{-6}$ \\
+Simpson & 16 & $0.125$ & $(0.447214;\ 0.421053;\ 0.398015)$ & $(0.243884;\ 0.236422;\ 0.229416)$ & $0.6262158$ & $2.938843\cdot10^{-6}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+(Điểm giữa: các giá trị $f$ lấy tại $x_i+\frac h2$.)
+
+%===================================================================== bai 1, 30
+\section{Câu 30. Hệ số Newton–Cotes}
+
+\begin{thuattoan}{HeSoNewtonCotes$(n)$}
+
+\item[Input:] bậc $n$ của đa thức xấp xỉ.
+\item[Output:] $A=[A_0,\dots,A_n]$ của $\displaystyle\int_a^bf\,dx\approx h\sum_{i=0}^nA_iy_i$, $h=\dfrac{b-a}n$, $y_i=f(a+ih)$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $n<1$: lỗi.
+\item[Bước 1:] Lặp $i=0,\dots,n$:\thut $Q(t):=1$; lặp $j=0,\dots,n$, $j\ne i$: $Q(t):=Q(t)\cdot\dfrac{t-j}{i-j}$;\thut với $Q(t)=\sum_lq_lt^l$: $A_i:=\displaystyle\int_0^nQ(t)\,dt=\sum_{l=0}^nq_l\frac{n^{l+1}}{l+1}$.
+\item[Bước 2:] Trả về $A$.
+
+\end{thuattoan}
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$n$ & $A$ & $R=\int f-hAY^T$ (một khối) \\
+\midrule
+4 & $\frac{2}{45}[7,\ 32,\ 12,\ 32,\ 7]$ & $-\frac{8}{945}\,h^7f^{(6)}(\xi)$ \\
+5 & $\frac{5}{288}[19,\ 75,\ 50,\ 50,\ 75,\ 19]$ & $-\frac{275}{12096}\,h^7f^{(6)}(\xi)$ \\
+6 & $\frac1{140}[41,\ 216,\ 27,\ 272,\ 27,\ 216,\ 41]$ & $-\frac{9}{1400}\,h^9f^{(8)}(\xi)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 1, 29
+\section{Câu 29b. Tích phân của bảng số liệu $(x_i,y_i)$, $i=\overline{0,n}$}
+
+\begin{thuattoan}{TichPhanBang$(x,y,PP)$}
+
+\item[Input:] vector $x,y$; phương pháp $PP$ (Newton–Cotes kèm bậc $\nu$).
+\item[Output:] $I$, $\Delta I$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Sắp các mốc tăng theo $x$; $h:=\dfrac{x_n-x_0}n$; không cách đều: lỗi.
+\item[Bước 1:] Chọn số khoảng một khối $s$, hệ số $A$, bậc $r$ theo $PP$:\thut điểm giữa: $s=2$, $A=[0,2,0]$, $r=2$;\thut hình thang: $s=1$, $A=[\frac12,\frac12]$, $r=2$;\thut Simpson: $s=2$, $A=[\frac13,\frac43,\frac13]$, $r=4$;\thut Newton–Cotes: $s=\nu$, $A=$ HeSoNewtonCotes$(\nu)$, $r=\nu+2$ ($\nu$ chẵn) hoặc $\nu+1$ ($\nu$ lẻ).
+\item[Bước 2:] Nếu $n$ không chia hết cho $s$: Newton–Cotes dùng bậc $n\bmod\nu$ cho khối cuối; phương pháp khác: lỗi.
+\item[Bước 3:] $I:=0$; lặp $c=0,s,2s,\dots$: $I_c:=h\sum_{j=0}^sA_j\,y_{c+j}$, $I:=I+I_c$.
+\item[Bước 4:] Nếu $n$ chia hết cho $2s$: tính $J$ cùng công thức trên các mốc $x_0,x_2,x_4,\dots$, $\Delta I:=\dfrac{\lvert I-J\rvert}{2^r-1}$. Ngược lại: $\Delta I:=\lvert I-I'\rvert$, $I'$ là Newton–Cotes bậc khác trên cùng các mốc.
+\item[Bước 5:] Trả về $I$, $\Delta I$ ($\Delta I$ là ước lượng).
+
+\end{thuattoan}
+%===================================================================== bai 1, 28
+\section{Câu 28. Tích phân bảng dữ liệu}
+
+Gọi TichPhanBang$(x,g,PP)$: ý a lấy $g_i=y_i$, $i=\overline{0,40}$; ý b lấy $g_i=x_iy_i+\sqrt{x_i}$, $i=\overline{0,60}$. Đặt $S_l=\sum_{i\text{ lẻ}}g_i$, $S_c=\sum_{i\text{ chẵn},\,0<i<n}g_i$:
+
+\[
+I_{\text{đg}}=2hS_l,\qquad I_{\text{ht}}=\frac h2(g_0+g_n+2S_l+2S_c),\qquad I_{\text{Sim}}=\frac h3(g_0+g_n+4S_l+2S_c),\qquad I_{NC}=\sum_cI_c.
+\]
+
+\textbf{data Câu 19, ý a)} $\displaystyle \int_{x_0}^{x_{40}}f\,dx$ trên $[1;5]$, $n=40$, $h=0.1$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 38 & 39 & 40 \\
+\midrule
+$x_i$ & $1$ & $1.1$ & $1.2$ & $4.8$ & $4.9$ & $5$ \\
+$g_i$ & $1.8881653$ & $2.0406735$ & $2.1837828$ & $3.7484842$ & $3.862948$ & $3.9877738$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{40}=5.875939$, $S_l=61.357651$, $S_c=58.412899$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $12.2715302$ & $0.000454$ \\
+Hình thang &  &  & $12.2708520$ & $0.000226$ \\
+Simpson &  &  & $12.2710781$ & $1.557778\cdot10^{-7}$ \\
+NC $n=4$ (10 khối) & $(0.870895;\ 1.059235;\ 1.181388)$ & $(1.282613;\ 1.360898;\ 1.502192)$ & $12.2710779$ & $6.137566\cdot10^{-10}$ \\
+NC $n=5$ (8 khối) & $(1.120636;\ 1.388942;\ 1.531417)$ & $(1.576516;\ 1.657572;\ 1.85307)$ & $12.2710779$ & $6.88933\cdot10^{-10}$ \\
+NC $n=6$ (6 khối bậc 6 + 1 khối bậc 4) & $(1.381125;\ 1.730393;\ 1.87342)$ & $(1.889498;\ 2.00845;\ 1.502192)$ & $12.2710779$ & $1.144445\cdot10^{-8}$ ($\lvert I_{NC6}-I_{NC4}\rvert$) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{data Câu 19, ý b)} $\displaystyle \int_{x_0}^{x_{60}}\big[xf(x)+\sqrt x\big]dx$ trên $[1;7]$, $n=60$, $h=0.1$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 58 & 59 & 60 \\
+\midrule
+$x_i$ & $1$ & $1.1$ & $1.2$ & $6.8$ & $6.9$ & $7$ \\
+$g_i$ & $2.8881653$ & $3.2935497$ & $3.7159845$ & $52.3937259$ & $54.4491916$ & $56.4996248$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{60}=59.38779$, $S_l=602.286801$, $S_c=573.005378$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $120.4573602$ & $0.027538$ \\
+Hình thang &  &  & $120.4986075$ & $0.013749$ \\
+Simpson &  &  & $120.4848584$ & $2.635668\cdot10^{-6}$ \\
+NC $n=4$ (15 khối) & $(1.490108;\ 2.205581;\ 2.931225)$ & $(14.687096;\ 17.719384;\ 20.958224)$ & $120.4848610$ & $1.194492\cdot10^{-7}$ ($\lvert I_{NC4}-I_{NC6}\rvert$) \\
+NC $n=5$ (12 khối) & $(1.972737;\ 3.099992;\ 4.198854)$ & $(16.223226;\ 20.693886;\ 25.686724)$ & $120.4848612$ & $1.48985\cdot10^{-8}$ \\
+NC $n=6$ (10 khối) & $(2.501073;\ 4.125841;\ 5.634578)$ & $(17.167129;\ 23.150655;\ 30.214048)$ & $120.4848609$ & $1.806996\cdot10^{-9}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{data Câu 11, ý a)} $\displaystyle \int_{x_0}^{x_{40}}f\,dx$ trên $[1;5]$, $n=40$, $h=0.1$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 38 & 39 & 40 \\
+\midrule
+$x_i$ & $1$ & $1.1$ & $1.2$ & $4.8$ & $4.9$ & $5$ \\
+$g_i$ & $2.2621524$ & $2.4367657$ & $2.5980224$ & $3.3057443$ & $3.4263024$ & $3.5615852$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{40}=5.823738$, $S_l=61.928914$, $S_c=59.007409$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $12.3857829$ & $0.000646$ \\
+Hình thang &  &  & $12.3848192$ & $0.000321$ \\
+Simpson &  &  & $12.3851404$ & $2.137778\cdot10^{-7}$ \\
+NC $n=4$ (10 khối) & $(1.035488;\ 1.235755;\ 1.341965)$ & $(1.148966;\ 1.19285;\ 1.326274)$ & $12.3851402$ & $1.213404\cdot10^{-9}$ \\
+NC $n=5$ (8 khối) & $(1.329332;\ 1.605335;\ 1.702526)$ & $(1.450821;\ 1.46075;\ 1.633311)$ & $12.3851402$ & $1.738867\cdot10^{-9}$ \\
+NC $n=6$ (6 khối bậc 6 + 1 khối bậc 4) & $(1.634237;\ 1.978972;\ 2.030629)$ & $(1.750318;\ 1.767787;\ 1.326274)$ & $12.3851402$ & $1.095238\cdot10^{-9}$ ($\lvert I_{NC6}-I_{NC4}\rvert$) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{data Câu 11, ý b)} $\displaystyle \int_{x_0}^{x_{60}}\big[xf(x)+\sqrt x\big]dx$ trên $[1;7]$, $n=60$, $h=0.1$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 58 & 59 & 60 \\
+\midrule
+$x_i$ & $1$ & $1.1$ & $1.2$ & $6.8$ & $6.9$ & $7$ \\
+$g_i$ & $3.2621524$ & $3.7292511$ & $4.213072$ & $53.887046$ & $56.223074$ & $58.5435828$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{60}=61.805735$, $S_l=591.333262$, $S_c=560.893486$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $118.2666524$ & $0.030928$ \\
+Hình thang &  &  & $118.3129615$ & $0.015436$ \\
+Simpson &  &  & $118.2975251$ & $3.705668\cdot10^{-6}$ \\
+NC $n=4$ (15 khối) & $(1.688475;\ 2.487943;\ 3.251397)$ & $(14.393302;\ 17.853453;\ 21.55363)$ & $118.2975288$ & $1.213016\cdot10^{-8}$ ($\lvert I_{NC4}-I_{NC6}\rvert$) \\
+NC $n=5$ (12 khối) & $(2.235057;\ 3.477859;\ 4.580961)$ & $(15.584465;\ 20.652881;\ 26.358888)$ & $118.2975289$ & $1.737866\cdot10^{-8}$ \\
+NC $n=6$ (10 khối) & $(2.832239;\ 4.595577;\ 6.02125)$ & $(16.153407;\ 22.866558;\ 30.933828)$ & $118.2975288$ & $5.392789\cdot10^{-10}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{data GK20251 (Đề 1), ý a)} $\displaystyle \int_{x_0}^{x_{40}}f\,dx$ trên $[1;5.6]$, $n=40$, $h=0.115$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 38 & 39 & 40 \\
+\midrule
+$x_i$ & $1$ & $1.115$ & $1.23$ & $5.37$ & $5.485$ & $5.6$ \\
+$g_i$ & $-5.1991$ & $-4.3239$ & $-3.7284$ & $-0.5137$ & $-0.4717$ & $-0.4697$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{40}=-5.6688$, $S_l=-28.5808$, $S_c=-25.9298$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $-6.5735840$ & $0.017879$ \\
+Hình thang &  &  & $-6.5946750$ & $0.00703$ \\
+Simpson &  &  & $-6.5876447$ & $0.000255$ \\
+NC $n=4$ (10 khối) & $(-1.760123;\ -1.113881;\ -0.820815)$ & $(-0.325547;\ -0.269004;\ -0.224765)$ & $-6.5878992$ & $6.045714\cdot10^{-5}$ \\
+NC $n=5$ (8 khối) & $(-2.077872;\ -1.232636;\ -0.887864)$ & $(-0.449055;\ -0.361738;\ -0.289007)$ & $-6.5780186$ & $7.367187\cdot10^{-5}$ \\
+NC $n=6$ (6 khối bậc 6 + 1 khối bậc 4) & $(-2.365192;\ -1.328652;\ -0.957658)$ & $(-0.560959;\ -0.425037;\ -0.224765)$ & $-6.5917818$ & $0.003883$ ($\lvert I_{NC6}-I_{NC4}\rvert$) \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{data GK20251 (Đề 1), ý b)} $\displaystyle \int_{x_0}^{x_{60}}\big[xf(x)+\sqrt x\big]dx$ trên $[1;7.9]$, $n=60$, $h=0.115$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & 0 & 1 & 2 & 58 & 59 & 60 \\
+\midrule
+$x_i$ & $1$ & $1.115$ & $1.23$ & $7.67$ & $7.785$ & $7.9$ \\
+$g_i$ & $-4.1991$ & $-3.7652129$ & $-3.4768783$ & $0.7445965$ & $0.8127713$ & $0.8025139$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+$g_0+g_{60}=-3.396586$, $S_l=-31.131688$, $S_c=-30.012419$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+Công thức & 3 khối đầu $I_c$ & 3 khối cuối $I_c$ & $I$ & $\Delta I$ \\
+\midrule
+Điểm giữa &  &  & $-7.1602883$ & $0.011015$ \\
+Hình thang &  &  & $-7.2268761$ & $0.022196$ \\
+Simpson &  &  & $-7.2046801$ & $0.003694$ \\
+NC $n=4$ (15 khối) & $(-1.616787;\ -1.269918;\ -1.08262)$ & $(0.239761;\ 0.314071;\ 0.374831)$ & $-7.2009864$ & $0.042677$ ($\lvert I_{NC4}-I_{NC6}\rvert$) \\
+NC $n=5$ (12 khối) & $(-1.956866;\ -1.488783;\ -1.255179)$ & $(0.129487;\ 0.387899;\ 0.451324)$ & $-7.2093279$ & $0.001691$ \\
+NC $n=6$ (10 khối) & $(-2.279083;\ -1.688347;\ -1.457306)$ & $(0.109097;\ 0.406736;\ 0.551534)$ & $-7.1583095$ & $0.00039$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\clearpage\phantomsection\pdfbookmark[0]{BÀI 2. TÍCH PHÂN KÉP (CÂU 31)}{bai2}
+\begin{center}{\Large\bfseries BÀI 2. TÍCH PHÂN KÉP (CÂU 31)}\end{center}
+
+%===================================================================== bai 2, 31
+\section{Câu 31. Tích phân kép trên hình chữ nhật}
+
+Với $h_x=\frac{b-a}{n_x}$, $h_y=\frac{d-c}{n_y}$, áp dụng công thức một chiều theo $y$ rồi theo $x$:
+
+\[
+\iint_Df\,dxdy\approx Q=h_xh_y\sum_{i=0}^{n_x}\sum_{j=0}^{n_y}w_iv_j\,f(x_i,y_j).
+\]
+
+Hình thang: $w,v=(\frac12,1,\dots,1,\frac12)$; Simpson ($n_x,n_y$ chẵn): $w,v=\frac13(1,4,2,4,\dots,2,4,1)$. Sai số ($M_{x,r}=\max_D\lvert\partial_x^rf\rvert$, $M_{y,r}=\max_D\lvert\partial_y^rf\rvert$):
+
+\[
+\lvert I-Q_{ht}\rvert\le\frac{(b-a)(d-c)}{12}\big(h_x^2M_{x,2}+h_y^2M_{y,2}\big),\qquad\lvert I-Q_{Sim}\rvert\le\frac{(b-a)(d-c)}{180}\big(h_x^4M_{x,4}+h_y^4M_{y,4}\big).
+\]
+
+\begin{thuattoan}{TichPhanKep$(f,a,b,c,d,\varepsilon,PP)$}
+
+\item[Input:] $f$; $a,b,c,d$; $\varepsilon$; $PP$; số lần lặp tối đa $N$.
+\item[Output:] $Q$, $\Delta Q$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $a\ge b$, $c\ge d$, $\varepsilon\le0$ hoặc $N<1$: lỗi. $r:=2$ (hình thang) hoặc $4$ (Simpson); $n:=4$.
+\item[Bước 1:] $Q(n)$: lặp $i=0,\dots,n$: $G_i:=h_y\sum_{j=0}^nv_jf(x_i,y_j)$; $Q:=h_x\sum_{i=0}^nw_iG_i$.
+\item[Bước 2:] Lặp $l=1,\dots,N$: $J:=Q(2n)$, $\Delta Q:=\dfrac{\lvert J-Q\rvert}{2^r-1}$, $n:=2n$, $Q:=J$; nếu $\Delta Q\le\varepsilon$: trả về $Q$, $\Delta Q$.
+\item[Bước 3:] Báo ``Không hội tụ''.
+
+\end{thuattoan}
+\textbf{Áp dụng} (đề không cho $\varepsilon$, chọn $\varepsilon=10^{-6}$):
+
+\textbf{a)} $\displaystyle \iint_De^{x^2}\cos(x+y)\,dxdy,\ D=[0,1]\times[2,5]$
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Phương pháp & $n_x=n_y$ & $G_0,G_1,G_2$ & $G_{n-2},G_{n-1},G_n$ & $Q$ & $\Delta Q$ \\
+\midrule
+Hình thang & $2048$ & $(-1.868221;\ -1.86788;\ -1.867539)$ & $(-1.146071;\ -1.144604;\ -1.143134)$ & $-1.6328214$ & $3.379665\cdot10^{-7}$ \\
+Simpson & $32$ & $(-1.868223;\ -1.847248;\ -1.827992)$ & $(-1.304124;\ -1.230149;\ -1.143135)$ & $-1.6328220$ & $3.336122\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{b)} $\displaystyle \iint_D\frac{1+xy}{\sqrt{x^2+y^2}}\,dxdy,\ D=[0,1]\times[1,3]$
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+Phương pháp & $n_x=n_y$ & $G_0,G_1,G_2$ & $G_{n-2},G_{n-1},G_n$ & $Q$ & $\Delta Q$ \\
+\midrule
+Hình thang & $512$ & $(1.098613;\ 1.102519;\ 1.106423)$ & $(2.680772;\ 2.682956;\ 2.685137)$ & $1.9694999$ & $3.402748\cdot10^{-7}$ \\
+Simpson & $32$ & $(1.098613;\ 1.160886;\ 1.222665)$ & $(2.613696;\ 2.649848;\ 2.685137)$ & $1.9694997$ & $1.553746\cdot10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\clearpage\phantomsection\pdfbookmark[0]{BÀI 3. EULER HIỆN, EULER ẨN, HÌNH THANG (CÂU 32–33)}{bai3}
+\begin{center}{\Large\bfseries BÀI 3. EULER HIỆN, EULER ẨN, HÌNH THANG (CÂU 32–33)}\end{center}
+
+%===================================================================== bai 3, 32
+\section{Câu 32. Euler hiện, Euler ẩn, hình thang}
+
+\subsection{a) Tốc độ hội tụ}
+
+Giả sử $F$ Lipschitz theo $y$ với hằng số $L$, $M_r=\max\lvert y^{(r)}\rvert$, $e_i=y(t_i)-y_i$, $e_0=0$.
+
+\textbf{Euler ẩn.} Khai triển Taylor tại $t_{i+1}$: $y(t_{i+1})=y(t_i)+hF(t_{i+1},y(t_{i+1}))-\frac{h^2}2y''(\xi)$. Trừ công thức số, với $hL<1$:
+
+\[
+(1-hL)\lvert e_{i+1}\rvert\le\lvert e_i\rvert+\frac{h^2}2M_2\ \Longrightarrow\ \lvert e_n\rvert\le\frac{hM_2}{2L}\Big[\frac1{(1-hL)^n}-1\Big]\le\frac{hM_2}{2L}\Big[e^{\frac{L(T-t_0)}{1-hL}}-1\Big]=O(h).
+\]
+
+\textbf{Hình thang.} Sai số công thức hình thang một bước là $-\frac{h^3}{12}y'''(\xi)$. Với $hL<2$, $q=\dfrac{1+hL/2}{1-hL/2}$:
+
+\[
+\Big(1-\frac{hL}2\Big)\lvert e_{i+1}\rvert\le\Big(1+\frac{hL}2\Big)\lvert e_i\rvert+\frac{h^3}{12}M_3\ \Longrightarrow\ \lvert e_n\rvert\le\frac{h^2M_3}{12L}(q^n-1)\le\frac{h^2M_3}{12L}\Big[e^{\frac{L(T-t_0)}{1-hL/2}}-1\Big]=O(h^2).
+\]
+
+Vậy Euler ẩn hội tụ cấp 1, hình thang hội tụ cấp 2.
+
+\subsection{b) Miền ổn định tuyệt đối}
+
+Với $y'=\lambda y$, $z=h\lambda$, $y_{i+1}=R(z)y_i$, miền ổn định là $\lvert R(z)\rvert<1$:
+
+\begin{itemize}
+\item Euler ẩn: $R(z)=\dfrac1{1-z}$, miền $\lvert z-1\rvert>1$ (ngoài hình tròn tâm $1$ bán kính $1$).
+\item Hình thang: $R(z)=\dfrac{1+z/2}{1-z/2}$; $\lvert1+\frac z2\rvert^2-\lvert1-\frac z2\rvert^2=2\operatorname{Re}z$ nên miền là $\operatorname{Re}z<0$.
+\end{itemize}
+
+Cả hai chứa nửa mặt phẳng trái nên ổn định tuyệt đối với mọi $h$ khi $\operatorname{Re}\lambda<0$.
+
+\subsection{c) Thuật toán}
+
+Viết chung $U'=F(t,U)$, $U(t_0)=U_0$:
+
+\begin{itemize}
+\item Bài toán 1: $U=(x,y,z)$, $F=(f,g,\eta)$.
+\item Bài toán 2: $U=(u_0,\dots,u_k)=(y,y',\dots,y^{(k)})$, $F=(u_1,\dots,u_k,f(t,u_0,\dots,u_k))$.
+\end{itemize}
+
+\begin{thuattoan}{GiaiODE$(F,t_0,T,U_0,h,\theta)$ ($\theta=0$: Euler hiện; $\theta=1$: Euler ẩn; $\theta=\frac12$: hình thang)}
+
+\item[Input:] $F,t_0,T,U_0,h,\theta$; $\varepsilon$, $N_{\max}$ cho Newton.
+\item[Output:] $U_i\approx U(t_i)$, $t_i=t_0+ih$, $i=\overline{0,n}$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $h\le0$, $T<t_0$ hoặc $\frac{T-t_0}h$ không nguyên: lỗi. $n:=\frac{T-t_0}h$.
+\item[Bước 1:] Lặp $i=0,\dots,n-1$:\thut $K:=F(t_i,U_i)$, $Z:=U_i+hK$;\thut nếu $\theta\ne0$: lặp tối đa $N_{\max}$ lần (Newton): $R:=Z-U_i-h[(1-\theta)K+\theta F(t_{i+1},Z)]$; nếu $\lVert R\rVert\le\varepsilon$ thì dừng lặp; giải $\big(E-h\theta\frac{\partial F}{\partial U}(t_{i+1},Z)\big)\delta=-R$, $Z:=Z+\delta$ (chia đôi $\delta$ nếu $\lVert R\rVert$ không giảm). Không đạt: báo ``Không hội tụ tại bước $i+1$'', dừng;\thut $U_{i+1}:=Z$.
+\item[Bước 2:] Trả về $U_0,\dots,U_n$.
+
+\end{thuattoan}
+%===================================================================== bai 3, 33
+\section{Câu 33. Áp dụng Euler hiện, Euler ẩn, hình thang}
+
+Gọi GiaiODE$(F,t_0,T,U_0,h,\theta)$ với $\theta=0;1;\frac12$.
+
+\textbf{33a)} $y'=-2y$, $y(0)=1$, $t\in[0,100]$, $h=0.1$, $n=1000$. $U=(y)$, $F=(-2y)$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $1$ & $1$ & $1$ \\
+1 & $0.1$ & $0.8$ & $0.833333$ & $0.818182$ \\
+2 & $0.2$ & $0.64$ & $0.694444$ & $0.669421$ \\
+998 & $99.8$ & $1.922237\cdot10^{-97}$ & $9.486728\cdot10^{-80}$ & $1.057121\cdot10^{-87}$ \\
+999 & $99.9$ & $1.53779\cdot10^{-97}$ & $7.905607\cdot10^{-80}$ & $8.64917\cdot10^{-88}$ \\
+1000 & $100$ & $1.230232\cdot10^{-97}$ & $6.588005\cdot10^{-80}$ & $7.076594\cdot10^{-88}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Nghiệm đúng $y=e^{-2t}$: $y(100)=1.383897\cdot10^{-87}$.
+
+\textbf{33b)} $y'=ty^3\sin(t+y)$, $y(0)=-0.2$, $t\in[0,10]$, $h=0.1$, $n=100$. $U=(y)$, $F=(ty^3\sin(t+y))$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+1 & $0.1$ & $-0.2$ & $-0.199992$ & $-0.199996$ \\
+2 & $0.2$ & $-0.199992$ & $-0.199992$ & $-0.199992$ \\
+98 & $9.8$ & $-0.530822$ & — & — \\
+99 & $9.9$ & $-0.553538$ & — & — \\
+100 & $10$ & $-0.566675$ & — & — \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Euler ẩn: không tính được bước $90$ (giá trị cuối $y_{89}=-0.475524$ tại $t=8.9$). Hình thang: không tính được bước $95$ (giá trị cuối $y_{94}=-0.724648$ tại $t=9.4$).
+
+$h=0.1$ quá lớn: gần $t=10$ nghiệm bám nhánh $t+y\approx2\pi$, $\frac{\partial F}{\partial y}\approx ty^3\approx-510$ nên $h\lambda\approx-51$ (bài toán cứng). Tính lại với $h=0.001$:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+1 & $0.001$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+2 & $0.002$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+9998 & $9.998$ & $-3.712857$ & $-3.712857$ & $-3.712857$ \\
+9999 & $9.999$ & $-3.713859$ & $-3.713859$ & $-3.713859$ \\
+10000 & $10$ & $-3.714861$ & $-3.714861$ & $-3.714861$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33c)} $y''=(t+y)\cos(1+y')$, $y(0)=1$, $y'(0)=-1$, $t\in[0,20]$, $h=0.1$, $n=200$. $U=(y,v)$, $v=y'$, $F=\big(v,\ (t+y)\cos(1+v)\big)$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $(1;\ -1)$ & $(1;\ -1)$ & $(1;\ -1)$ \\
+1 & $0.1$ & $(0.9;\ -0.9)$ & $(0.91005;\ -0.899505)$ & $(0.905;\ -0.900001)$ \\
+2 & $0.2$ & $(0.81;\ -0.8005)$ & $(0.830193;\ -0.798568)$ & $(0.819999;\ -0.800019)$ \\
+198 & $19.8$ & $(10.835462;\ 0.570797)$ & $(10.996814;\ 0.570796)$ & $(10.915034;\ 0.570796)$ \\
+199 & $19.9$ & $(10.892542;\ 0.570795)$ & $(11.053893;\ 0.570796)$ & $(10.972114;\ 0.570796)$ \\
+200 & $20$ & $(10.949621;\ 0.570798)$ & $(11.110973;\ 0.570796)$ & $(11.029193;\ 0.570796)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33d)} $y'''=\dfrac{(1+ty')\sin(1+yy')}{1+y^2+(y'')^2}$, $y(0)=1$, $y'(0)=0.5$, $y''(0)=-1$, $t\in[0,10]$, $h=0.05$, $n=200$. $U=(y,v,w)$, $v=y'$, $w=y''$, $F=\Big(v,\ w,\ \dfrac{(1+tv)\sin(1+yv)}{1+y^2+w^2}\Big)$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $(1;\ 0.5;\ -1)$ & $(1;\ 0.5;\ -1)$ & $(1;\ 0.5;\ -1)$ \\
+1 & $0.05$ & $(1.025;\ 0.45;\ -0.983375)$ & $(1.022542;\ 0.450844;\ -0.983128)$ & $(1.02376;\ 0.450419;\ -0.98326)$ \\
+2 & $0.1$ & $(1.0475;\ 0.400831;\ -0.966535)$ & $(1.042669;\ 0.402538;\ -0.966105)$ & $(1.045063;\ 0.401679;\ -0.966336)$ \\
+198 & $9.9$ & $(-48.166851;\ -11.557486;\ -1.378598)$ & $(-46.85173;\ -10.924083;\ -1.26219)$ & $(-47.477757;\ -11.179085;\ -1.281349)$ \\
+199 & $9.95$ & $(-48.744725;\ -11.626416;\ -1.37616)$ & $(-47.401091;\ -10.987229;\ -1.262907)$ & $(-48.038313;\ -11.24315;\ -1.281269)$ \\
+200 & $10$ & $(-49.326046;\ -11.695224;\ -1.378051)$ & $(-47.95361;\ -11.050377;\ -1.262963)$ & $(-48.602072;\ -11.307213;\ -1.281256)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33e)} $x'=0.5x(1-x)-0.15xy$, $y'=-0.3y+0.2xy$, $x(0)=0.7$, $y(0)=0.5$, $t\in[0,2000]$, $h=0.1$, $n=20000$. $U=(x,y)$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $(0.7;\ 0.5)$ & $(0.7;\ 0.5)$ & $(0.7;\ 0.5)$ \\
+1 & $0.1$ & $(0.70525;\ 0.492)$ & $(0.705189;\ 0.492176)$ & $(0.705219;\ 0.492089)$ \\
+2 & $0.2$ & $(0.710439;\ 0.48418)$ & $(0.710315;\ 0.484524)$ & $(0.710377;\ 0.484353)$ \\
+19998 & $1999.8$ & $(1;\ 1.749023\cdot10^{-88})$ & $(1;\ 1.303245\cdot10^{-87})$ & $(1;\ 4.798346\cdot10^{-88})$ \\
+19999 & $1999.9$ & $(1;\ 1.731533\cdot10^{-88})$ & $(1;\ 1.290342\cdot10^{-87})$ & $(1;\ 4.750601\cdot10^{-88})$ \\
+20000 & $2000$ & $(1;\ 1.714217\cdot10^{-88})$ & $(1;\ 1.277566\cdot10^{-87})$ & $(1;\ 4.703332\cdot10^{-88})$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33f)} $x'=0.4x\big(1-\frac x{20}\big)+0.4y-0.3xz$, $y'=0.7y\big(1-\frac y{25}\big)-0.4y-0.4yz$, $z'=-0.3z+0.35(x+y)z$, $x(0)=12$, $y(0)=18$, $z(0)=8$, $t\in[0,1500]$, $h=0.1$, $n=15000$. $U=(x,y,z)$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccc}
+\toprule
+$i$ & $t_i$ & Euler hiện & Euler ẩn & Hình thang \\
+\midrule
+0 & $0$ & $(12;\ 18;\ 8)$ & $(12;\ 18;\ 8)$ & $(12;\ 18;\ 8)$ \\
+1 & $0.1$ & $(10.032;\ 11.8728;\ 16.16)$ & $(7.88901;\ 10.038624;\ 19.874156)$ & $(8.913274;\ 10.962703;\ 18.106319)$ \\
+2 & $0.2$ & $(5.843396;\ 4.159709;\ 28.064555)$ & $(4.458966;\ 4.76347;\ 28.102011)$ & $(4.892702;\ 4.484432;\ 28.361304)$ \\
+14998 & $1499.8$ & $(0.865122;\ 1.293876\cdot10^{-141};\ 1.101233)$ & $(0.857143;\ 9.05697\cdot10^{-136};\ 1.27619)$ & $(0.857134;\ 2.210404\cdot10^{-139};\ 1.276247)$ \\
+14999 & $1499.9$ & $(0.869649;\ 1.275698\cdot10^{-141};\ 1.10154)$ & $(0.857143;\ 8.870272\cdot10^{-136};\ 1.27619)$ & $(0.857133;\ 2.16436\cdot10^{-139};\ 1.276247)$ \\
+15000 & $1500$ & $(0.874184;\ 1.257759\cdot10^{-141};\ 1.102023)$ & $(0.857143;\ 8.687422\cdot10^{-136};\ 1.27619)$ & $(0.857132;\ 2.119275\cdot10^{-139};\ 1.276247)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\clearpage\phantomsection\pdfbookmark[0]{BÀI 4. RUNGE–KUTTA (CÂU 34–37)}{bai4}
+\begin{center}{\Large\bfseries BÀI 4. RUNGE–KUTTA (CÂU 34–37)}\end{center}
+
+\textbf{Thứ tự chữa:} 37 (thuật toán) → 34 → 35 → 36 (áp dụng).
+
+%===================================================================== bai 4, 37
+\section{Câu 37. Thuật toán Runge–Kutta}
+
+\begin{thuattoan}{RungeKutta$(F,t_0,T,U_0,h,\alpha,\beta,c)$ (đưa bài toán 1, 2 về $U'=F(t,U)$ như Câu 32c)}
+
+\item[Input:] $F,t_0,T,U_0,h$; bộ hệ số $s$ nấc $(\alpha,\beta,c)$.
+\item[Output:] $U_0,\dots,U_n$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $h\le0$, $T<t_0$ hoặc $\frac{T-t_0}h$ không nguyên: lỗi. $n:=\frac{T-t_0}h$.
+\item[Bước 1:] Lặp $i=0,\dots,n-1$:\thut lặp $j=1,\dots,s$: $k_j:=F\big(t_i+\alpha_jh,\ U_i+h\sum_{l<j}\beta_{jl}k_l\big)$;\thut $U_{i+1}:=U_i+h\sum_{j=1}^sc_jk_j$.
+\item[Bước 2:] Trả về $U_0,\dots,U_n$.
+
+\end{thuattoan}
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+Công thức & $\alpha$ & $\beta$ (theo hàng $j\ge2$) & $c$ \\
+\midrule
+RK2 điểm giữa & $(0;\frac12)$ & $(\frac12)$ & $(0;1)$ \\
+RK2 Câu 34 & $(0;\frac23)$ & $(\frac23)$ & $(\frac14;\frac34)$ \\
+RK3 & $(0;\frac12;1)$ & $(\frac12),\ (-1;2)$ & $(\frac16;\frac23;\frac16)$ \\
+RK3 Câu 35 & $(0;\frac13;\frac23)$ & $(\frac13),\ (0;\frac23)$ & $(\frac14;0;\frac34)$ \\
+RK4 & $(0;\frac12;\frac12;1)$ & $(\frac12),\ (0;\frac12),\ (0;0;1)$ & $(\frac16;\frac13;\frac13;\frac16)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 4, 34
+\section{Câu 34. RK2 với $\alpha_2=\frac23$}
+
+\textbf{a)} $y_{i+1}=y_i+h(c_1k_1+c_2k_2)$, $k_1=F(t_i,y_i)$, $k_2=F(t_i+\alpha_2h,y_i+\beta_{21}hk_1)$. Đồng nhất Taylor đến $h^2$: $c_1+c_2=1$, $c_2\alpha_2=\frac12$, $\beta_{21}=\alpha_2$. Với $\alpha_2=\frac23$: $c_2=\frac34$, $c_1=\frac14$:
+
+\[
+\boxed{y_{i+1}=y_i+\frac h4(k_1+3k_2),\quad k_1=F(t_i,y_i),\quad k_2=F\big(t_i+\tfrac23h,\,y_i+\tfrac23hk_1\big)}
+\]
+
+\textbf{b)} Sai số cắt một bước $O(h^3)$. Hàm gia số $\Phi=\frac14k_1+\frac34k_2$ Lipschitz với $L_\Phi=L+\frac{hL^2}2$, nên $\lvert e_n\rvert\le\dfrac{Ch^2}{L_\Phi}\big(e^{L_\Phi(T-t_0)}-1\big)$: công thức hội tụ, cấp 2.
+
+\textbf{c)} $R(z)=1+z+\frac{z^2}2$; miền ổn định $\big\{z:\lvert1+z+\frac{z^2}2\rvert<1\big\}$, trên trục thực là $(-2;0)$.
+
+\textbf{d)} Gọi RungeKutta với bộ RK2 Câu 34 cho bài 33c:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$i$ & $t_i$ & RK2 Câu 34 \\
+\midrule
+0 & $0$ & $(1;\ -1)$ \\
+1 & $0.1$ & $(0.905;\ -0.900167)$ \\
+2 & $0.2$ & $(0.819983;\ -0.800342)$ \\
+198 & $19.8$ & $(10.915188;\ 0.570796)$ \\
+199 & $19.9$ & $(10.972268;\ 0.570796)$ \\
+200 & $20$ & $(11.029348;\ 0.570796)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 4, 35
+\section{Câu 35. RK3 với $\alpha_2=\frac13$, $\alpha_3=\frac23$}
+
+\textbf{a)} Đồng nhất Taylor đến $h^3$:
+
+\[
+c_1+c_2+c_3=1,\quad c_2\alpha_2+c_3\alpha_3=\tfrac12,\quad c_2\alpha_2^2+c_3\alpha_3^2=\tfrac13,\quad c_3\beta_{32}\alpha_2=\tfrac16,\quad\beta_{21}=\alpha_2,\ \beta_{31}+\beta_{32}=\alpha_3.
+\]
+
+Suy ra $c=(\frac14;0;\frac34)$, $\beta_{21}=\frac13$, $\beta_{32}=\frac23$, $\beta_{31}=0$:
+
+\[
+\boxed{y_{i+1}=y_i+\frac h4(k_1+3k_3),\ k_1=F(t_i,y_i),\ k_2=F\big(t_i+\tfrac h3,y_i+\tfrac h3k_1\big),\ k_3=F\big(t_i+\tfrac{2h}3,y_i+\tfrac{2h}3k_2\big)}
+\]
+
+\textbf{b)} Sai số cắt một bước $O(h^4)$; $L_\Phi=L+\frac{hL^2}2+\frac{h^2L^3}6$, nên $\lvert e_n\rvert\le\dfrac{Ch^3}{L_\Phi}\big(e^{L_\Phi(T-t_0)}-1\big)$: công thức hội tụ, cấp 3.
+
+\textbf{c)} $R(z)=1+z+\frac{z^2}2+\frac{z^3}6$; miền ổn định $\{z:\lvert R(z)\rvert<1\}$, trên trục thực là $(-2.512745;0)$.
+
+\textbf{d)} Gọi RungeKutta với bộ RK3 Câu 35 cho bài 33e:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$i$ & $t_i$ & RK3 Câu 35 \\
+\midrule
+0 & $0$ & $(0.7;\ 0.5)$ \\
+1 & $0.1$ & $(0.70522;\ 0.492089)$ \\
+2 & $0.2$ & $(0.710377;\ 0.484354)$ \\
+19998 & $1999.8$ & $(1;\ 4.806458\cdot10^{-88})$ \\
+19999 & $1999.9$ & $(1;\ 4.758633\cdot10^{-88})$ \\
+20000 & $2000$ & $(1;\ 4.711284\cdot10^{-88})$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 4, 36
+\section{Câu 36. Áp dụng RK3, RK4}
+
+Gọi RungeKutta với bộ RK3, RK4 (đề bài như Câu 33).
+
+\textbf{33a)} $h=0.1$, $n=1000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $1$ & $1$ \\
+1 & $0.1$ & $0.818667$ & $0.818733$ \\
+2 & $0.2$ & $0.670215$ & $0.670324$ \\
+998 & $99.8$ & $1.909385\cdot10^{-87}$ & $2.071035\cdot10^{-87}$ \\
+999 & $99.9$ & $1.56315\cdot10^{-87}$ & $1.695625\cdot10^{-87}$ \\
+1000 & $100$ & $1.279699\cdot10^{-87}$ & $1.388265\cdot10^{-87}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Nghiệm đúng $y=e^{-2t}$: $y(100)=1.383897\cdot10^{-87}$.
+
+\textbf{33b)} $h=0.1$, $n=100$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ \\
+1 & $0.1$ & $-0.199995$ & $-0.199995$ \\
+2 & $0.2$ & $-0.199989$ & $-0.199989$ \\
+98 & $9.8$ & — & — \\
+99 & $9.9$ & — & — \\
+100 & $10$ & — & — \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+RK3: không tính được bước $98$ (giá trị cuối $y_{97}=6.523\cdot10^{28}$ tại $t=9.7$). RK4: không tính được bước $98$ (giá trị cuối $y_{97}=2.482454\cdot10^{161}$ tại $t=9.7$).
+
+$h=0.1$ quá lớn: gần $t=10$ nghiệm bám nhánh $t+y\approx2\pi$, $\frac{\partial F}{\partial y}\approx ty^3\approx-510$ nên $h\lambda\approx-51$ (bài toán cứng). Tính lại với $h=0.001$:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ \\
+1 & $0.001$ & $-0.2$ & $-0.2$ \\
+2 & $0.002$ & $-0.2$ & $-0.2$ \\
+9998 & $9.998$ & $-3.712857$ & $-3.712857$ \\
+9999 & $9.999$ & $-3.713859$ & $-3.713859$ \\
+10000 & $10$ & $-3.714861$ & $-3.714861$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33c)} $h=0.1$, $n=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $(1;\ -1)$ & $(1;\ -1)$ \\
+1 & $0.1$ & $(0.904996;\ -0.9)$ & $(0.905;\ -0.900001)$ \\
+2 & $0.2$ & $(0.819991;\ -0.800013)$ & $(0.82;\ -0.800014)$ \\
+198 & $19.8$ & $(10.91611;\ 0.570796)$ & $(10.91615;\ 0.570796)$ \\
+199 & $19.9$ & $(10.973189;\ 0.570796)$ & $(10.973229;\ 0.570796)$ \\
+200 & $20$ & $(11.030269;\ 0.570796)$ & $(11.030309;\ 0.570796)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33d)} $h=0.05$, $n=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $(1;\ 0.5;\ -1)$ & $(1;\ 0.5;\ -1)$ \\
+1 & $0.05$ & $(1.023757;\ 0.450418;\ -0.983252)$ & $(1.023757;\ 0.450418;\ -0.983252)$ \\
+2 & $0.1$ & $(1.045056;\ 0.401678;\ -0.966319)$ & $(1.045056;\ 0.401678;\ -0.96632)$ \\
+198 & $9.9$ & $(-47.508241;\ -11.22762;\ -1.314332)$ & $(-47.515607;\ -11.230404;\ -1.315113)$ \\
+199 & $9.95$ & $(-48.071266;\ -11.293305;\ -1.312785)$ & $(-48.078771;\ -11.296136;\ -1.313733)$ \\
+200 & $10$ & $(-48.637571;\ -11.358973;\ -1.314281)$ & $(-48.64522;\ -11.361842;\ -1.315023)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33e)} $h=0.1$, $n=20000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $(0.7;\ 0.5)$ & $(0.7;\ 0.5)$ \\
+1 & $0.1$ & $(0.70522;\ 0.492089)$ & $(0.70522;\ 0.492089)$ \\
+2 & $0.2$ & $(0.710377;\ 0.484354)$ & $(0.710377;\ 0.484354)$ \\
+19998 & $1999.8$ & $(1;\ 4.806459\cdot10^{-88})$ & $(1;\ 4.8065\cdot10^{-88})$ \\
+19999 & $1999.9$ & $(1;\ 4.758634\cdot10^{-88})$ & $(1;\ 4.758675\cdot10^{-88})$ \\
+20000 & $2000$ & $(1;\ 4.711285\cdot10^{-88})$ & $(1;\ 4.711325\cdot10^{-88})$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33f)} $h=0.1$, $n=15000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & RK3 & RK4 \\
+\midrule
+0 & $0$ & $(12;\ 18;\ 8)$ & $(12;\ 18;\ 8)$ \\
+1 & $0.1$ & $(8.836827;\ 10.74426;\ 18.40614)$ & $(8.757275;\ 10.626354;\ 18.605358)$ \\
+2 & $0.2$ & $(4.62672;\ 4.033227;\ 29.065036)$ & $(4.53165;\ 4.105487;\ 29.099419)$ \\
+14998 & $1499.8$ & $(0.857112;\ 6.562501\cdot10^{-140};\ 1.276232)$ & $(0.857111;\ 5.616872\cdot10^{-138};\ 1.276158)$ \\
+14999 & $1499.9$ & $(0.857111;\ 6.425809\cdot10^{-140};\ 1.27623)$ & $(0.857112;\ 5.499893\cdot10^{-138};\ 1.276156)$ \\
+15000 & $1500$ & $(0.85711;\ 6.291964\cdot10^{-140};\ 1.276229)$ & $(0.857113;\ 5.385351\cdot10^{-138};\ 1.276155)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\clearpage\phantomsection\pdfbookmark[0]{BÀI 5. DỰ BÁO–HIỆU CHỈNH ADAMS (CÂU 38–39)}{bai5}
+\begin{center}{\Large\bfseries BÀI 5. DỰ BÁO–HIỆU CHỈNH ADAMS (CÂU 38–39)}\end{center}
+
+%===================================================================== bai 5, 38
+\section{Câu 38. Dự báo–hiệu chỉnh ABs–AMs, $s=\overline{2,5}$}
+
+Từ $U(t_{i+1})=U(t_i)+\int_{t_i}^{t_{i+1}}F\,dt$, thay $F$ bằng đa thức nội suy, đặt $t=t_i+\tau h$: AB$s$ dùng các nút $\tau_j=-j$ ($j=\overline{0,s-1}$), AM$s$ dùng các nút $\tau_j=1-j$ ($j=\overline{0,s}$).
+
+\begin{thuattoan}{HeSoAdams$(\tau)$}
+
+\item[Input:] các nút $\tau_0,\dots,\tau_q$ phân biệt.
+\item[Output:] $w=[w_0,\dots,w_q]$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu có hai nút trùng nhau: lỗi.
+\item[Bước 1:] Lặp $j=0,\dots,q$: $w_j:=\displaystyle\int_0^1\prod_{l\ne j}\frac{\tau-\tau_l}{\tau_j-\tau_l}\,d\tau$ (nhân đa thức rồi tích phân như Câu 30).
+\item[Bước 2:] Trả về $w$.
+
+\end{thuattoan}
+$\beta:=$ HeSoAdams$(0,-1,\dots,1-s)$ cho AB$s$; $\gamma:=$ HeSoAdams$(1,0,\dots,1-s)$ cho AM$s$:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcc}
+\toprule
+$s$ & $\beta$ (AB$s$: $F_i,F_{i-1},\dots$) & $\gamma$ (AM$s$: $F_{i+1},F_i,\dots$) \\
+\midrule
+2 & $\frac1{2}[3,\ -1]$ & $\frac1{12}[5,\ 8,\ -1]$ \\
+3 & $\frac1{12}[23,\ -16,\ 5]$ & $\frac1{24}[9,\ 19,\ -5,\ 1]$ \\
+4 & $\frac1{24}[55,\ -59,\ 37,\ -9]$ & $\frac1{720}[251,\ 646,\ -264,\ 106,\ -19]$ \\
+5 & $\frac1{720}[1901,\ -2774,\ 2616,\ -1274,\ 251]$ & $\frac1{1440}[475,\ 1427,\ -798,\ 482,\ -173,\ 27]$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{thuattoan}{DuBaoHieuChinh$(F,t_0,T,U_0,h,s)$ (đưa bài toán 1, 2 về $U'=F(t,U)$ như Câu 32c)}
+
+\item[Input:] $F,t_0,T,U_0,h$, $s\in\{2,3,4,5\}$.
+\item[Output:] $U_0,\dots,U_n$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $s\notin\{2,3,4,5\}$, $h\le0$, $T<t_0$ hoặc $\frac{T-t_0}h$ không nguyên: lỗi. $n:=\frac{T-t_0}h$. Tính $\beta,\gamma$.
+\item[Bước 1:] Khởi động: tính $U_1,\dots,U_{s-1}$ bằng RK4 ($s=5$: ngoại suy $U:=U^{(h/2)}+\frac{U^{(h/2)}-U^{(h)}}{15}$); $F_i:=F(t_i,U_i)$.
+\item[Bước 2:] Lặp $i=s-1,\dots,n-1$:\thut dự báo: $U^*:=U_i+h\sum_{j=0}^{s-1}\beta_jF_{i-j}$;\thut hiệu chỉnh: $U_{i+1}:=U_i+h\big[\gamma_0F(t_{i+1},U^*)+\sum_{j=1}^{s}\gamma_jF_{i+1-j}\big]$;\thut $F_{i+1}:=F(t_{i+1},U_{i+1})$.
+\item[Bước 3:] Trả về $U_0,\dots,U_n$. (Dự báo cấp $s$, sau hiệu chỉnh cấp $s+1$.)
+
+\end{thuattoan}
+%===================================================================== bai 5, 39
+\section{Câu 39. Áp dụng ABs–AMs}
+
+Gọi DuBaoHieuChinh với $s=2,3,4,5$ (đề bài như Câu 33).
+
+\textbf{33a)} $h=0.1$, $n=1000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $1$ & $1$ & $1$ & $1$ \\
+1 & $0.1$ & $0.818733$ & $0.818733$ & $0.818733$ & $0.818731$ \\
+2 & $0.2$ & $0.670143$ & $0.670324$ & $0.670324$ & $0.67032$ \\
+998 & $99.8$ & $1.586266\cdot10^{-87}$ & $2.169247\cdot10^{-87}$ & $2.044515\cdot10^{-87}$ & $2.0686\cdot10^{-87}$ \\
+999 & $99.9$ & $1.298381\cdot10^{-87}$ & $1.776118\cdot10^{-87}$ & $1.673891\cdot10^{-87}$ & $1.69363\cdot10^{-87}$ \\
+1000 & $100$ & $1.062744\cdot10^{-87}$ & $1.454234\cdot10^{-87}$ & $1.370453\cdot10^{-87}$ & $1.38663\cdot10^{-87}$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Nghiệm đúng $y=e^{-2t}$: $y(100)=1.383897\cdot10^{-87}$.
+
+\textbf{33b)} $h=0.1$, $n=100$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+1 & $0.1$ & $-0.199995$ & $-0.199995$ & $-0.199995$ & $-0.199995$ \\
+2 & $0.2$ & $-0.199989$ & $-0.199989$ & $-0.199989$ & $-0.199989$ \\
+98 & $9.8$ & $5.923351\cdot10^{19}$ & $7.010527\cdot10^{50}$ & $-2.194275\cdot10^{54}$ & $-2.471302\cdot10^{60}$ \\
+99 & $9.9$ & — & — & — & — \\
+100 & $10$ & — & — & — & — \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+AB2–AM2: không tính được bước $99$ (giá trị cuối $y_{98}=5.923351\cdot10^{19}$ tại $t=9.8$). AB3–AM3: không tính được bước $99$ (giá trị cuối $y_{98}=7.010527\cdot10^{50}$ tại $t=9.8$). AB4–AM4: không tính được bước $99$ (giá trị cuối $y_{98}=-2.194275\cdot10^{54}$ tại $t=9.8$). AB5–AM5: không tính được bước $99$ (giá trị cuối $y_{98}=-2.471302\cdot10^{60}$ tại $t=9.8$).
+
+$h=0.1$ quá lớn: gần $t=10$ nghiệm bám nhánh $t+y\approx2\pi$, $\frac{\partial F}{\partial y}\approx ty^3\approx-510$ nên $h\lambda\approx-51$ (bài toán cứng). Tính lại với $h=0.001$:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $-0.2$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+1 & $0.001$ & $-0.2$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+2 & $0.002$ & $-0.2$ & $-0.2$ & $-0.2$ & $-0.2$ \\
+9998 & $9.998$ & $-3.712857$ & $-3.712857$ & $-3.712857$ & $-3.712857$ \\
+9999 & $9.999$ & $-3.713859$ & $-3.713859$ & $-3.713859$ & $-3.713859$ \\
+10000 & $10$ & $-3.714861$ & $-3.714861$ & $-3.714861$ & $-3.714861$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33c)} $h=0.1$, $n=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 \\
+\midrule
+0 & $0$ & $(1;\ -1)$ & $(1;\ -1)$ \\
+1 & $0.1$ & $(0.905;\ -0.900001)$ & $(0.905;\ -0.900001)$ \\
+2 & $0.2$ & $(0.82;\ -0.800016)$ & $(0.82;\ -0.800014)$ \\
+198 & $19.8$ & $(10.916206;\ 0.570796)$ & $(10.91616;\ 0.570796)$ \\
+199 & $19.9$ & $(10.973286;\ 0.570796)$ & $(10.97324;\ 0.570796)$ \\
+200 & $20$ & $(11.030365;\ 0.570795)$ & $(11.03032;\ 0.570796)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $(1;\ -1)$ & $(1;\ -1)$ \\
+1 & $0.1$ & $(0.905;\ -0.900001)$ & $(0.905;\ -0.9)$ \\
+2 & $0.2$ & $(0.82;\ -0.800014)$ & $(0.82;\ -0.800013)$ \\
+198 & $19.8$ & $(10.916152;\ 0.570796)$ & $(13.194057;\ -0.91719)$ \\
+199 & $19.9$ & $(10.973232;\ 0.570796)$ & $(13.837272;\ 5.6194)$ \\
+200 & $20$ & $(11.030311;\ 0.570796)$ & $(14.179242;\ 5.656257)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+AB5–AM5 với $h=0.1$ mất ổn định ở ý này; với $h=0.05$ được $U(20)\approx(11.030311;\ 0.570796)$, khớp AB4–AM4 $(11.030311;\ 0.570796)$.
+
+\textbf{33d)} $h=0.05$, $n=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 \\
+\midrule
+0 & $0$ & $(1;\ 0.5;\ -1)$ & $(1;\ 0.5;\ -1)$ \\
+1 & $0.05$ & $(1.023757;\ 0.450418;\ -0.983252)$ & $(1.023757;\ 0.450418;\ -0.983252)$ \\
+2 & $0.1$ & $(1.045056;\ 0.401679;\ -0.966319)$ & $(1.045056;\ 0.401678;\ -0.96632)$ \\
+198 & $9.9$ & $(-47.466558;\ -11.182258;\ -1.285922)$ & $(-47.468375;\ -11.181317;\ -1.28541)$ \\
+199 & $9.95$ & $(-48.027279;\ -11.246478;\ -1.285234)$ & $(-48.02905;\ -11.245469;\ -1.284081)$ \\
+200 & $10$ & $(-48.591209;\ -11.310809;\ -1.285792)$ & $(-48.592927;\ -11.309779;\ -1.285215)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $(1;\ 0.5;\ -1)$ & $(1;\ 0.5;\ -1)$ \\
+1 & $0.05$ & $(1.023757;\ 0.450418;\ -0.983252)$ & $(1.023757;\ 0.450418;\ -0.983252)$ \\
+2 & $0.1$ & $(1.045056;\ 0.401678;\ -0.96632)$ & $(1.045056;\ 0.401678;\ -0.96632)$ \\
+198 & $9.9$ & $(-47.471491;\ -11.180213;\ -1.284492)$ & $(-47.472082;\ -11.179549;\ -1.284669)$ \\
+199 & $9.95$ & $(-48.032117;\ -11.244248;\ -1.282312)$ & $(-48.03269;\ -11.243476;\ -1.281254)$ \\
+200 & $10$ & $(-48.595924;\ -11.308529;\ -1.284203)$ & $(-48.59644;\ -11.307797;\ -1.28426)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33e)} $h=0.1$, $n=20000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 \\
+\midrule
+0 & $0$ & $(0.7;\ 0.5)$ & $(0.7;\ 0.5)$ \\
+1 & $0.1$ & $(0.70522;\ 0.492089)$ & $(0.70522;\ 0.492089)$ \\
+2 & $0.2$ & $(0.710377;\ 0.484354)$ & $(0.710377;\ 0.484354)$ \\
+19998 & $1999.8$ & $(1;\ 4.806369\cdot10^{-88})$ & $(1;\ 4.806501\cdot10^{-88})$ \\
+19999 & $1999.9$ & $(1;\ 4.758545\cdot10^{-88})$ & $(1;\ 4.758676\cdot10^{-88})$ \\
+20000 & $2000$ & $(1;\ 4.711197\cdot10^{-88})$ & $(1;\ 4.711326\cdot10^{-88})$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $(0.7;\ 0.5)$ & $(0.7;\ 0.5)$ \\
+1 & $0.1$ & $(0.70522;\ 0.492089)$ & $(0.70522;\ 0.492089)$ \\
+2 & $0.2$ & $(0.710377;\ 0.484354)$ & $(0.710377;\ 0.484354)$ \\
+19998 & $1999.8$ & $(1;\ 4.8065\cdot10^{-88})$ & $(1;\ 4.8065\cdot10^{-88})$ \\
+19999 & $1999.9$ & $(1;\ 4.758675\cdot10^{-88})$ & $(1;\ 4.758675\cdot10^{-88})$ \\
+20000 & $2000$ & $(1;\ 4.711325\cdot10^{-88})$ & $(1;\ 4.711325\cdot10^{-88})$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{33f)} $h=0.1$, $n=15000$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB2–AM2 & AB3–AM3 \\
+\midrule
+0 & $0$ & $(12;\ 18;\ 8)$ & $(12;\ 18;\ 8)$ \\
+1 & $0.1$ & $(8.757275;\ 10.626354;\ 18.605358)$ & $(8.757275;\ 10.626354;\ 18.605358)$ \\
+2 & $0.2$ & $(4.791312;\ 4.889738;\ 28.021709)$ & $(4.53165;\ 4.105487;\ 29.099419)$ \\
+14998 & $1499.8$ & $(0.857124;\ -1.866424\cdot10^{-135};\ 1.276132)$ & $(0.85718;\ 3.039995\cdot10^{-136};\ 1.276198)$ \\
+14999 & $1499.9$ & $(0.857126;\ -1.827555\cdot10^{-135};\ 1.276131)$ & $(0.85718;\ 2.976678\cdot10^{-136};\ 1.2762)$ \\
+15000 & $1500$ & $(0.857128;\ -1.789496\cdot10^{-135};\ 1.27613)$ & $(0.85718;\ 2.91468\cdot10^{-136};\ 1.276202)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccc}
+\toprule
+$i$ & $t_i$ & AB4–AM4 & AB5–AM5 \\
+\midrule
+0 & $0$ & $(12;\ 18;\ 8)$ & $(12;\ 18;\ 8)$ \\
+1 & $0.1$ & $(8.757275;\ 10.626354;\ 18.605358)$ & $(8.747575;\ 10.598457;\ 18.642606)$ \\
+2 & $0.2$ & $(4.53165;\ 4.105487;\ 29.099419)$ & $(4.526702;\ 4.057579;\ 29.148144)$ \\
+14998 & $1499.8$ & $(0.857144;\ 1.102346\cdot10^{-135};\ 1.276239)$ & $(0.857158;\ 6.960408\cdot10^{-136};\ 1.276218)$ \\
+14999 & $1499.9$ & $(0.857143;\ 1.079385\cdot10^{-135};\ 1.276239)$ & $(0.857157;\ 6.815431\cdot10^{-136};\ 1.276218)$ \\
+15000 & $1500$ & $(0.857141;\ 1.056902\cdot10^{-135};\ 1.276239)$ & $(0.857156;\ 6.673474\cdot10^{-136};\ 1.276219)$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\clearpage\phantomsection\pdfbookmark[0]{BÀI 6. BÀI TOÁN BIÊN, GIÁ TRỊ RIÊNG, PHƯƠNG TRÌNH NHIỆT (CÂU 40–42)}{bai6}
+\begin{center}{\Large\bfseries BÀI 6. BÀI TOÁN BIÊN, GIÁ TRỊ RIÊNG, PHƯƠNG TRÌNH NHIỆT (CÂU 40–42)}\end{center}
+
+%===================================================================== bai 6, 40
+\section{Câu 40. Bài toán biên $[pu']'-qu=-f$, $h=0.1$}
+
+\begin{thuattoan}{BaiToanBien$(p,q,f,a,b,h,bien)$}
+
+\item[Input:] $p,q,f,a,b,h$; biên $\alpha_Lu(a)+\beta_Lu'(a)=\gamma_L$, $\alpha_Ru(b)+\beta_Ru'(b)=\gamma_R$.
+\item[Output:] $u_i\approx u(x_i)$, $x_i=a+ih$, $i=\overline{0,N}$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $h\le0$, $\frac{b-a}h$ không nguyên, $N<2$ hoặc $(\alpha,\beta)=(0,0)$ ở một đầu: lỗi. $N:=\frac{b-a}h$; lặp $i=0,\dots,N-1$: $s_i:=\dfrac{p(x_i+h/2)}h$.
+\item[Bước 1:] Lặp $i=1,\dots,N-1$: $A_i:=-s_{i-1}$, $B_i:=s_{i-1}+s_i+hq_i$, $C_i:=-s_i$, $G_i:=hf_i$.
+\item[Bước 2:] Biên trái: nếu $\beta_L=0$ thì $B_0:=1$, $C_0:=0$, $G_0:=\dfrac{\gamma_L}{\alpha_L}$; ngược lại $B_0:=s_0+\dfrac h2q_0-\dfrac{p_0\alpha_L}{\beta_L}$, $C_0:=-s_0$, $G_0:=\dfrac h2f_0-\dfrac{p_0\gamma_L}{\beta_L}$.
+\item[Bước 3:] Biên phải: nếu $\beta_R=0$ thì $A_N:=0$, $B_N:=1$, $G_N:=\dfrac{\gamma_R}{\alpha_R}$; ngược lại $A_N:=-s_{N-1}$, $B_N:=s_{N-1}+\dfrac h2q_N+\dfrac{p_N\alpha_R}{\beta_R}$, $G_N:=\dfrac h2f_N+\dfrac{p_N\gamma_R}{\beta_R}$.
+\item[Bước 4:] Giải hệ $A_iu_{i-1}+B_iu_i+C_iu_{i+1}=G_i$ bằng truy đuổi:\thut $P_0:=-\dfrac{C_0}{B_0}$, $Q_0:=\dfrac{G_0}{B_0}$; lặp $i=1,\dots,N$: $P_i:=\dfrac{-C_i}{B_i+A_iP_{i-1}}$, $Q_i:=\dfrac{G_i-A_iQ_{i-1}}{B_i+A_iP_{i-1}}$ ($C_N=0$; mẫu bằng $0$: lỗi);\thut $u_N:=Q_N$; lặp $i=N-1,\dots,0$: $u_i:=P_iu_{i+1}+Q_i$.
+\item[Bước 5:] Trả về $u$.
+
+\end{thuattoan}
+\textbf{a)} $p=x^2+1$, $q=4x^4-4x^2+5$, $f=1.25xe^{-x^2}$, $u'(0)=1.5,\ u'(3)=2$; $N=30$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $0$ &  & $10.275$ & $-10.025$ & $-1.5$ & $-0.590426$ \\
+1 & $0.1$ & $-10.025$ & $20.74604$ & $-10.225$ & $0.012376$ & $-0.455524$ \\
+2 & $0.2$ & $-10.225$ & $21.33464$ & $-10.625$ & $0.02402$ & $-0.346569$ \\
+28 & $2.8$ & $-85.625$ & $198.80024$ & $-91.225$ & $0.000138$ & $0.156063$ \\
+29 & $2.9$ & $-91.225$ & $213.67724$ & $-97.025$ & $8.070332\cdot10^{-5}$ & $0.244343$ \\
+30 & $3$ & $-97.025$ & $111.675$ &  & $20.000023$ & $0.391381$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{b)} $p=x^2+1$, $q=4x^4-4x^2+5$, $f=1.25xe^{-x^2}$, $u(0)=2,\ u(3)=5$; $N=30$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $0$ &  & $1$ & $0$ & $2$ & $2$ \\
+1 & $0.1$ & $-10.025$ & $20.74604$ & $-10.225$ & $0.012376$ & $1.60119$ \\
+2 & $0.2$ & $-10.225$ & $21.33464$ & $-10.625$ & $0.02402$ & $1.286649$ \\
+28 & $2.8$ & $-85.625$ & $198.80024$ & $-91.225$ & $0.000138$ & $1.993596$ \\
+29 & $2.9$ & $-91.225$ & $213.67724$ & $-97.025$ & $8.070332\cdot10^{-5}$ & $3.121488$ \\
+30 & $3$ & $0$ & $1$ &  & $5$ & $5$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{c)} $p=x^2+1$, $q=4x^4-4x^2+5$, $f=1.25xe^{-x^2}$, $u'(0)-2u(0)=-1,\ u'(3)-u(3)=-2.5$; $N=30$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $0$ &  & $12.275$ & $-10.025$ & $1$ & $0.26029$ \\
+1 & $0.1$ & $-10.025$ & $20.74604$ & $-10.225$ & $0.012376$ & $0.218958$ \\
+2 & $0.2$ & $-10.225$ & $21.33464$ & $-10.625$ & $0.02402$ & $0.187847$ \\
+28 & $2.8$ & $-85.625$ & $198.80024$ & $-91.225$ & $0.000138$ & $-0.242312$ \\
+29 & $2.9$ & $-91.225$ & $213.67724$ & $-97.025$ & $8.070332\cdot10^{-5}$ & $-0.379566$ \\
+30 & $3$ & $-97.025$ & $101.675$ &  & $-24.999977$ & $-0.608088$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{d)} $p=(x+1)^2$, $q=x^4+1$, $f=1.25x^2\cos x$, $u'(1)=1.2,\ u'(3)=-1.15$; $N=20$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $1$ &  & $42.125$ & $-42.025$ & $-4.766231$ & $-1.013366$ \\
+1 & $1.1$ & $-42.025$ & $88.49641$ & $-46.225$ & $0.068606$ & $-0.902363$ \\
+2 & $1.2$ & $-46.225$ & $97.15736$ & $-50.625$ & $0.065224$ & $-0.807741$ \\
+18 & $2.8$ & $-140.625$ & $295.09656$ & $-148.225$ & $-0.923378$ & $-0.64206$ \\
+19 & $2.9$ & $-148.225$ & $311.42281$ & $-156.025$ & $-1.02072$ & $-0.719365$ \\
+20 & $3$ & $-156.025$ & $160.125$ &  & $-18.956871$ & $-0.819333$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{e)} $p=1+\cos^2 x$, $q=2$, $f=e^x\sin x$, $u'(1)-1.5u(1)=2,\ u'(4)-3u(4)=5$; $N=30$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $1$ &  & $14.513659$ & $-12.475769$ & $-2.469485$ & $0.094132$ \\
+1 & $1.1$ & $-12.475769$ & $24.344389$ & $-11.66862$ & $0.267733$ & $0.307451$ \\
+2 & $1.2$ & $-11.66862$ & $22.862902$ & $-10.994282$ & $0.309448$ & $0.51785$ \\
+28 & $3.8$ & $-16.733177$ & $32.700046$ & $-15.766869$ & $-2.735077$ & $-0.047104$ \\
+29 & $3.9$ & $-15.766869$ & $30.736859$ & $-14.769989$ & $-3.397733$ & $0.289364$ \\
+30 & $4$ & $-14.769989$ & $10.588239$ &  & $5.070249$ & $0.882502$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+\textbf{f)} $p=\frac{1}{x^2+1}$, $q=\ln(1+x^2)$, $f=3x\ln(x^2+3)$, $u(0)=u(3)=1$; $N=30$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+$i$ & $x_i$ & $A_i$ & $B_i$ & $C_i$ & $G_i$ & $u_i$ \\
+\midrule
+0 & $0$ &  & $1$ & $0$ & $1$ & $1$ \\
+1 & $0.1$ & $-9.975062$ & $19.756008$ & $-9.779951$ & $0.033058$ & $1.26368$ \\
+2 & $0.2$ & $-9.779951$ & $19.195638$ & $-9.411765$ & $0.066711$ & $1.529369$ \\
+28 & $2.8$ & $-1.167883$ & $2.482003$ & $-1.096191$ & $2.001924$ & $5.679206$ \\
+29 & $2.9$ & $-1.096191$ & $2.35103$ & $-1.030662$ & $2.118006$ & $3.987257$ \\
+30 & $3$ & $0$ & $1$ &  & $1$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 6, 41
+\section{Câu 41. Giá trị riêng $[pu']'-qu=\lambda ru$, $h=0.1$}
+
+\begin{thuattoan}{GiaTriRieng$(p,q,r,a,b,h,bien)$}
+
+\item[Input:] như Câu 40 với $f=0$, biên thuần nhất ($\gamma_L=\gamma_R=0$); $r>0$.
+\item[Output:] các $\lambda_k$ và vector riêng $u^{(k)}$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Lập ma trận ba đường chéo $A$ theo bước 0–3 Câu 40 ($Au=-\lambda Mu$); $M=\operatorname{diag}(\omega_ir_i)$, $\omega_i=h$ ở nút trong, $\frac h2$ ở đầu mút. Đầu mút có $\beta=0$: bỏ nút đó.
+\item[Bước 1:] $B:=M^{-1/2}AM^{-1/2}$ (đối xứng, ba đường chéo $d_i$, $e_i$).
+\item[Bước 2:] Tìm các giá trị riêng $\mu$ của $B$ bằng chia đôi trên khoảng Gershgorin $[\min(d_i-\rho_i),\max(d_i+\rho_i)]$, $\rho_i=\lvert e_{i-1}\rvert+\lvert e_i\rvert$; số $\mu$ nhỏ hơn $z$ bằng số phần tử âm của dãy $\sigma_0:=d_0-z$, $\sigma_i:=d_i-z-\dfrac{e_{i-1}^2}{\sigma_{i-1}}$.
+\item[Bước 3:] Với mỗi $\mu$: lặp nghịch đảo $(B-\mu E)v_{new}=v$, chuẩn hoá $v$; $u:=M^{-1/2}v$.
+\item[Bước 4:] Trả về $\lambda=-\mu$ xếp giảm dần và các $u$.
+
+\end{thuattoan}
+\textbf{Áp dụng.} Đề không cho biên riêng của Câu 41; lấy đoạn và dạng biên của từng ý Câu 40 với vế phải bằng $0$, được $6\times3$ bài. $r_a=1+\cos^2x$, $r_b=x^2+x+1$, $r_c=\ln(x^2+3)$.
+
+Giá trị riêng (3 đầu, 3 cuối, $K$ là số giá trị riêng):
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+Bài & $K$ & $\lambda_1$ & $\lambda_2$ & $\lambda_3$ & $\lambda_{K-2}$ & $\lambda_{K-1}$ & $\lambda_K$ \\
+\midrule
+40a, $r_a$ & 31 & $-3.601422$ & $-11.491003$ & $-25.107123$ & $-1681.650816$ & $-1784.614177$ & $-2004.363852$ \\
+40a, $r_b$ & 31 & $-3.312073$ & $-6.898404$ & $-11.442622$ & $-297.337788$ & $-319.11938$ & $-357.822554$ \\
+40a, $r_c$ & 31 & $-5.410061$ & $-13.028978$ & $-25.656188$ & $-1160.474634$ & $-1327.189027$ & $-1590.764822$ \\
+40b, $r_a$ & 29 & $-6.626828$ & $-17.741978$ & $-33.351466$ & $-1621.016337$ & $-1733.796601$ & $-1850.304676$ \\
+40b, $r_b$ & 29 & $-3.942028$ & $-8.622322$ & $-13.844157$ & $-289.492564$ & $-306.090715$ & $-306.517583$ \\
+40b, $r_c$ & 29 & $-8.002269$ & $-18.916164$ & $-33.116485$ & $-1091.852563$ & $-1236.987489$ & $-1432.593449$ \\
+40c, $r_a$ & 31 & $-4.818426$ & $-13.051277$ & $-26.613659$ & $-1677.40523$ & $-1780.381276$ & $-1980.831415$ \\
+40c, $r_b$ & 31 & $-3.640188$ & $-7.724982$ & $-12.284622$ & $-296.492921$ & $-316.835706$ & $-373.791591$ \\
+40c, $r_c$ & 31 & $-6.656424$ & $-15.011923$ & $-27.467148$ & $-1155.698377$ & $-1320.149051$ & $-1570.285228$ \\
+40d, $r_a$ & 21 & $-11.694394$ & $-34.642036$ & $-79.708237$ & $-2835.002683$ & $-2994.239063$ & $-3091.38681$ \\
+40d, $r_b$ & 21 & $-2.689397$ & $-6.682202$ & $-15.759306$ & $-500.289181$ & $-511.393635$ & $-530.195039$ \\
+40d, $r_c$ & 21 & $-8.08202$ & $-25.690248$ & $-55.845713$ & $-1902.992373$ & $-2117.22257$ & $-2442.810411$ \\
+40e, $r_a$ & 31 & $5.853687$ & $-2.535234$ & $-5.5045$ & $-396.498354$ & $-399.857921$ & $-403.144511$ \\
+40e, $r_b$ & 31 & $0.47971$ & $-0.414755$ & $-0.987947$ & $-75.446766$ & $-96.21977$ & $-148.695704$ \\
+40e, $r_c$ & 31 & $3.243718$ & $-1.736618$ & $-3.836675$ & $-289.862407$ & $-309.702988$ & $-335.355482$ \\
+40f, $r_a$ & 29 & $-1.3453$ & $-1.813016$ & $-2.905167$ & $-148.953584$ & $-162.736749$ & $-181.386326$ \\
+40f, $r_b$ & 29 & $-0.266134$ & $-0.41362$ & $-0.649727$ & $-140.100808$ & $-191.923073$ & $-272.59539$ \\
+40f, $r_c$ & 29 & $-0.967918$ & $-1.446925$ & $-2.260757$ & $-199.998987$ & $-247.082334$ & $-307.542545$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Vector riêng $u^{(1)}$ ứng với $\lambda_1$ (chuẩn hoá $u^TMu=1$) tại 3 mốc đầu, 3 mốc cuối:
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lcccccc}
+\toprule
+Bài & $u_0$ & $u_1$ & $u_2$ & $u_{N-2}$ & $u_{N-1}$ & $u_N$ \\
+\midrule
+40a, $r_a$ & $0.952598$ & $0.942132$ & $0.91154$ & $0.000533$ & $0.000379$ & $0.00033$ \\
+40a, $r_b$ & $0.569635$ & $0.57443$ & $0.586345$ & $0.0026$ & $0.001918$ & $0.001699$ \\
+40a, $r_c$ & $1.031402$ & $1.026548$ & $1.011738$ & $0.001228$ & $0.000878$ & $0.000767$ \\
+40b, $r_a$ & $0$ & $0.267193$ & $0.50766$ & $0.000938$ & $0.000403$ & $0$ \\
+40b, $r_b$ & $0$ & $0.104328$ & $0.207212$ & $0.002873$ & $0.001255$ & $0$ \\
+40b, $r_c$ & $0$ & $0.217173$ & $0.421905$ & $0.001955$ & $0.000842$ & $0$ \\
+40c, $r_a$ & $0.627343$ & $0.737991$ & $0.813068$ & $0.000817$ & $0.000622$ & $0.000597$ \\
+40c, $r_b$ & $0.284241$ & $0.342876$ & $0.403447$ & $0.003593$ & $0.002865$ & $0.002799$ \\
+40c, $r_c$ & $0.589726$ & $0.700574$ & $0.792985$ & $0.001935$ & $0.001487$ & $0.00143$ \\
+40d, $r_a$ & $1.151784$ & $1.133821$ & $1.088948$ & $0.196273$ & $0.186475$ & $0.183023$ \\
+40d, $r_b$ & $0.472971$ & $0.469557$ & $0.459913$ & $0.129196$ & $0.124026$ & $0.122184$ \\
+40d, $r_c$ & $0.919115$ & $0.90905$ & $0.881898$ & $0.164386$ & $0.155728$ & $0.152698$ \\
+40e, $r_a$ & $0.000839$ & $0.001002$ & $0.001253$ & $1.048787$ & $1.400247$ & $1.879127$ \\
+40e, $r_b$ & $0.001261$ & $0.001474$ & $0.001747$ & $0.296299$ & $0.388212$ & $0.516942$ \\
+40e, $r_c$ & $0.001147$ & $0.001355$ & $0.001655$ & $0.774321$ & $1.020444$ & $1.362031$ \\
+40f, $r_a$ & $0$ & $0.082738$ & $0.164871$ & $0.195788$ & $0.102705$ & $0$ \\
+40f, $r_b$ & $0$ & $0.007824$ & $0.015781$ & $0.196502$ & $0.106455$ & $0$ \\
+40f, $r_c$ & $0$ & $0.037182$ & $0.074705$ & $0.196239$ & $0.101691$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+%===================================================================== bai 6, 42
+\section{Câu 42. Phương trình nhiệt $u_t-u_{xx}=f(t,x)$}
+
+\begin{thuattoan}{NhietAn$(f,u_0,g_L,g_R,a,b,T,h,\tau)$}
+
+\item[Input:] $f$, điều kiện đầu $u_0(x)$, biên $g_L(t),g_R(t)$; $a,b,T,h,\tau$.
+\item[Output:] $U_i^k\approx u(t_k,x_i)$.
+
+\item[Bước 0:] \textbf{Xử lý dữ liệu:} Nếu $h\le0$, $\tau\le0$, $a\ge b$ hoặc $T\le0$: lỗi. $N:=\lceil\frac{b-a}h\rceil$, $h:=\frac{b-a}N$; $K:=\lceil\frac T\tau\rceil$, $\tau:=\frac TK$; $\sigma:=\dfrac\tau{h^2}$.
+\item[Bước 1:] Lặp $i=1,\dots,N-1$: $U_i^0:=u_0(x_i)$; $U_0^0:=g_L(0)$, $U_N^0:=g_R(0)$.
+\item[Bước 2:] Lặp $k=0,\dots,K-1$:\thut $U_0^{k+1}:=g_L(t_{k+1})$, $U_N^{k+1}:=g_R(t_{k+1})$;\thut giải bằng truy đuổi (bước 4 Câu 40) hệ, $i=\overline{1,N-1}$:
+
+\[
+-\sigma U_{i-1}^{k+1}+(1+2\sigma)U_i^{k+1}-\sigma U_{i+1}^{k+1}=U_i^k+\tau f(t_{k+1},x_i).
+\]
+
+\item[Bước 3:] Trả về $U$.
+
+\end{thuattoan}
+Lược đồ ẩn ổn định vô điều kiện, sai số $O(\tau+h^2)$. Lược đồ hiện cần $\sigma\le\frac12$ mà ở đây $\sigma\approx100$ nên không dùng.
+
+\textbf{a)} $f=0$, $u(0,x)=\sin x$, $u(t,0)=u(t,\pi)=0$, $t\in[0,2]$; chia $[0,\pi]$ thành $N=315$ khoảng; $h=0.009973$, $\tau=0.01$, $N=315$, $K=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+$k$ & $t_k$ & $i=0$, $x=0$ & $i=1$, $x=0.009973$ & $i=2$, $x=0.019947$ & $i=313$, $x=3.121646$ & $i=314$, $x=3.131619$ & $i=315$, $x=3.141593$ \\
+\midrule
+0 & $0$ & $0$ & $0.009973$ & $0.019945$ & $0.019945$ & $0.009973$ & $0$ \\
+1 & $0.01$ & $0$ & $0.009874$ & $0.019748$ & $0.019748$ & $0.009874$ & $0$ \\
+2 & $0.02$ & $0$ & $0.009777$ & $0.019552$ & $0.019552$ & $0.009777$ & $0$ \\
+198 & $1.98$ & $0$ & $0.001391$ & $0.002781$ & $0.002781$ & $0.001391$ & $0$ \\
+199 & $1.99$ & $0$ & $0.001377$ & $0.002754$ & $0.002754$ & $0.001377$ & $0$ \\
+200 & $2$ & $0$ & $0.001363$ & $0.002726$ & $0.002726$ & $0.001363$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Nghiệm đúng $u=e^{-t}\sin x$; sai lệch lớn nhất trên lưới: $0.001835$.
+
+\textbf{b)} $f=tx^2$, $u(0,x)=x$, $u(t,0)=u(t,2)=t^2$, $t\in[0,2]$; $h=0.01$, $\tau=0.01$, $N=200$, $K=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+$k$ & $t_k$ & $i=0$, $x=0$ & $i=1$, $x=0.01$ & $i=2$, $x=0.02$ & $i=198$, $x=1.98$ & $i=199$, $x=1.99$ & $i=200$, $x=2$ \\
+\midrule
+0 & $0$ & $0$ & $0.01$ & $0.02$ & $1.98$ & $1.99$ & $0$ \\
+1 & $0.01$ & $0.0001$ & $0.010091$ & $0.020082$ & $0.342549$ & $0.180375$ & $0.0001$ \\
+2 & $0.02$ & $0.0004$ & $0.010367$ & $0.020337$ & $0.179345$ & $0.090326$ & $0.0004$ \\
+198 & $1.98$ & $3.9204$ & $3.897547$ & $3.875087$ & $3.924537$ & $3.922663$ & $3.9204$ \\
+199 & $1.99$ & $3.9601$ & $3.937111$ & $3.914517$ & $3.964226$ & $3.962359$ & $3.9601$ \\
+200 & $2$ & $4$ & $3.976875$ & $3.954148$ & $4.004116$ & $4.002255$ & $4$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Ở góc $(t,x)=(0,2)$ điều kiện đầu cho $2$, điều kiện biên cho $0$: lấy theo biên.
+
+\textbf{c)} $f=t\sin(t+x)$, $u(0,x)=0$, $u(t,0)=u(t,2)=2t+1$, $t\in[0,2]$; $h=0.01$, $\tau=0.01$, $N=200$, $K=200$.
+
+\begin{center}
+{\small\renewcommand{\arraystretch}{1.2}
+\begin{adjustbox}{max width=\linewidth}
+\begin{tabular}{lccccccc}
+\toprule
+$k$ & $t_k$ & $i=0$, $x=0$ & $i=1$, $x=0.01$ & $i=2$, $x=0.02$ & $i=198$, $x=1.98$ & $i=199$, $x=1.99$ & $i=200$, $x=2$ \\
+\midrule
+0 & $0$ & $1$ & $0$ & $0$ & $0$ & $0$ & $1$ \\
+1 & $0.01$ & $1.02$ & $0.922974$ & $0.835177$ & $0.835192$ & $0.922982$ & $1.02$ \\
+2 & $0.02$ & $1.04$ & $0.987165$ & $0.934971$ & $0.935008$ & $0.987184$ & $1.04$ \\
+198 & $1.98$ & $4.96$ & $4.950893$ & $4.941806$ & $4.920104$ & $4.93988$ & $4.96$ \\
+199 & $1.99$ & $4.98$ & $4.970852$ & $4.961722$ & $4.939858$ & $4.959756$ & $4.98$ \\
+200 & $2$ & $5$ & $4.990808$ & $4.981634$ & $4.959609$ & $4.97963$ & $5$ \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}}
+\end{center}
+
+Ở hai góc $t=0$ điều kiện đầu cho $0$, điều kiện biên cho $1$: lấy theo biên.
+
+
+\end{document}

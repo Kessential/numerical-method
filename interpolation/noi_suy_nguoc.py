@@ -20,6 +20,7 @@ Cach chay:
 O tach bang khoang trang, ';' hoac tab. Dau ',' giua hai chu so = dau thap phan.
 """
 
+from bisect import bisect_left
 import csv
 import math
 import re
@@ -433,7 +434,7 @@ def horner_dao_ham(a, c, k):
     """Muc 2, horner.md: chia lap cho (x - c). Tra ve (r, v, hang); v_j = P^(j)(c), hang j = (b_n..b_j)."""
     n = len(a) - 1
     K = min(k, n)
-    b = a[::-1]                                    # b_i = a_i
+    b = list(reversed(a))                         # ban sao: khong sua mang numpy / tuple dau vao
     r, v, hang = [], [], []
     gt = 1.0
     for j in range(K + 1):
@@ -453,6 +454,8 @@ def cach_deu(x, delta=1e-6):
     if n < 1:
         return None
     h = (x[-1] - x[0]) / n
+    if not math.isfinite(h) or h <= 0:
+        return None
     return h if all(abs(x[i + 1] - x[i] - h) <= delta * h for i in range(n)) else None
 
 
@@ -485,7 +488,14 @@ def bang_sai_phan(x, y, h=None):
 def trich_xuat(x, xbar, m):
     """Muc 7: m moc gan xbar nhat. Tra ve (L, R, thu tu ket nap j_1..j_m)."""
     n = len(x) - 1
-    j = min(range(n + 1), key=lambda i: (abs(xbar - x[i]), i))   # Buoc 1 - Moc gan nhat
+    if not isinstance(m, (int, np.integer)) or not 1 <= m <= n + 1:
+        raise ValueError("so moc m phai la so nguyen trong 1..len(x).")
+    if not math.isfinite(xbar):
+        raise ValueError("xbar phai la so huu han.")
+    # Buoc 1 - Tim chen nhi phan tren x tang dan; hoa thi chon moc ben trai.
+    j = bisect_left(x, xbar)
+    if j == n + 1 or (j > 0 and xbar - x[j - 1] <= x[j] - xbar):
+        j -= 1
     L = R = j
     thu_tu = [j]
     for _ in range(2, m + 1):                      # Buoc 2 - Ket nap dan
@@ -506,12 +516,12 @@ def trich_xuat(x, xbar, m):
 
 def khoang_cach_ly(y, yb):
     """Muc 1: (chi so nghiem tai moc, chi so k cua khoang cach ly (x_k, x_(k+1)))."""
-    g = [v - yb for v in y]                        # Buoc 1 - Do lech
     tai_moc, khoang = [], []
-    for i in range(len(y)):                        # Buoc 2
-        if g[i] == 0:                              # 2.1 - Nghiem tai moc
+    for i, yi in enumerate(y):                     # Buoc 1-2 - So sanh truc tiep
+        if yi == yb:                               # 2.1 - Nghiem tai moc
             tai_moc.append(i)
-        if i < len(y) - 1 and g[i] * g[i + 1] < 0: # 2.2 - Doi dau
+        # Tuong duong g_i*g_(i+1) < 0, khong tran / hut so khi nhan.
+        if i < len(y) - 1 and (yi < yb < y[i + 1] or y[i + 1] < yb < yi):
             khoang.append(i)
     return tai_moc, khoang                         # Buoc 3
 
